@@ -273,6 +273,24 @@ details.faq{background:var(--card);border:1px solid var(--line);border-radius:14
 #buddy .hideb{display:block;margin-top:8px;font-size:12px;background:none;border:0;color:var(--mute);text-decoration:underline;padding:4px 0}
 .fcart{position:fixed;right:16px;bottom:18px;z-index:55;display:none}
 @media(max-width:720px){#buddy{bottom:24px}#buddy .bud{width:66px;height:66px;transform:translateX(-62px) rotate(14deg)}#buddy.peek .bud{transform:translateX(-30px) rotate(12deg)}#buddy .say{margin-bottom:46px;max-width:210px}}
+/* fotos reales: galería en la ficha y panel */
+.thumb.foto{overflow:hidden}.thumb.foto img{transition:transform .35s}.card:hover .thumb.foto img{transform:scale(1.04)}
+.gal{border-radius:28px;overflow:hidden;background:var(--tile)}
+.gal-pista{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:1/0.85}
+.gal-pista::-webkit-scrollbar{display:none}
+.gal-pista img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}
+.gal-mini{display:flex;gap:8px;padding:10px;overflow-x:auto;background:var(--card)}
+.gal-mini button{flex:none;width:64px;height:64px;border-radius:12px;overflow:hidden;border:2px solid var(--line);padding:0;background:none}
+.gal-mini img{width:100%;height:100%;object-fit:cover}
+.adm-th{flex:none;width:52px;height:52px;border-radius:12px;overflow:hidden;background:var(--tile);display:grid;place-items:center;font-size:24px}
+.adm-th svg{width:90%;height:90%}
+.adm-row{display:flex;gap:12px;align-items:center;font:inherit;color:inherit}
+.adm-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px;margin-top:16px}
+.adm-fotos figure{margin:0;background:var(--card);border:2px solid var(--line);border-radius:16px;overflow:hidden}
+.adm-fotos figure.prin{border-color:var(--acc)}
+.adm-fotos img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.adm-fotos figcaption{padding:8px 10px;display:grid;gap:6px}
+.adm-acts{display:flex;gap:6px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -304,7 +322,7 @@ details.faq{background:var(--card);border:1px solid var(--line);border-radius:14
     <div><a class="logo" href="#home" style="opacity:1"><i></i>PANGEA</a><p id="fSlogan" style="margin-top:10px;opacity:.8"></p><p class="small" id="fDemo" style="margin-top:14px;opacity:.6"></p></div>
     <div><h3>PANGEA</h3><a href="#about" data-t="about"></a><a href="#how" data-t="howTitle"></a><a href="#categories" data-t="categoriesTitle"></a><a href="#foods" data-t="intlFoods"></a><a href="#services" data-t="localServices"></a><a href="#seller" data-t="becomeSeller"></a><a href="#faq" data-t="faqs"></a><a href="#help" data-t="help"></a></div>
     <div><h3 data-t="safety"></h3><a href="#safety" data-t="safety"></a><a href="#policy-terms" data-t="terms"></a><a href="#policy-privacy" data-t="privacy"></a><a href="#policy-rules" data-t="rules"></a><a href="#policy-returns" data-t="returns"></a><a href="#policy-payments" data-t="payPolicy"></a><a href="#policy-food" data-t="foodSafety"></a><a href="#policy-foodverif" data-t="foodVerif"></a><a href="#policy-prohibited" data-t="prohibited"></a></div>
-    <div><h3>Mondo & Pako</h3><button class="lnk" id="replayBtn" data-t="replay"></button><button class="lnk" id="guideBtn" data-t="showGuide"></button></div>
+    <div><h3>Mondo & Pako</h3><button class="lnk" id="replayBtn" data-t="replay"></button><button class="lnk" id="guideBtn" data-t="showGuide"></button><a href="#admin">Panel del equipo</a></div>
   </div>
 </div></footer>
 
@@ -341,8 +359,10 @@ details.faq{background:var(--card);border:1px solid var(--line);border-radius:14
   <div class="ilow"><button id="browseBtn"></button></div>
 </div>
 
+<script>/* PANGEA: dónde están las fotos (nube de Cloudinary) y el servidor del panel */ window.PG = window.PG || {}; PG.nube = "l9cpgup0"; PG.api = location.hostname === "localhost" ? "http://localhost:4191" : "";</script>
 <script src="i18n.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="panel.js"></script>
 </body>
 </html>

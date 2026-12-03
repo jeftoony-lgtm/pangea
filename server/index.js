@@ -1,0 +1,160 @@
+// =====================================================================
+//  PANGEA · Servidor del panel (solo para entrar, subir fotos y cargar productos)
+//  No usa base de datos: los usuarios van en PANGEA_USUARIOS y todo lo que
+//  cargan queda en Cloudinary (las fotos y un archivo pangea/catalogo.json).
+//  La página pública lee ese archivo directo de Cloudinary: no depende de este servidor.
+//  Variables: CLOUDINARY_URL, PANGEA_USUARIOS, PANGEA_SECRETO, ORIGENES (opcional), PORT
+// =====================================================================
+
+import express from "express";
+import { createHash, createHmac, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+
+const app = express();
+app.use(express.json({ limit: "200kb" }));
+
+/* ---------- configuración ---------- */
+const nube = (() => {
+  const m = (process.env.CLOUDINARY_URL || "").match(/^cloudinary:\/\/(\d+):([^@]+)@([\w-]+)$/);
+  if (!m) { console.error("Falta CLOUDINARY_URL"); process.exit(1); }
+  return { clave: m[1], secreto: m[2], nombre: m[3] };
+})();
+const SECRETO = process.env.PANGEA_SECRETO || (() => { console.error("Falta PANGEA_SECRETO"); process.exit(1); })();
+/** [{ u: "sofia", n: "Sofía", h: "sal:hash", admin: true }] */
+const USUARIOS = JSON.parse(process.env.PANGEA_USUARIOS || "[]");
+const ORIGENES = (process.env.ORIGENES || "https://jeftoony-lgtm.github.io,http://localhost:4190").split(",");
+const CARPETA = "pangea/";
+const FOTO = "c_limit,h_2000,q_auto:good,w_2000"; // la grande: hasta 2000 px, calidad buena
+const MINI = "c_fill,g_auto,h_600,q_auto,w_600,f_webp"; // la de las tarjetas
+
+/* ---------- CORS: solo la página de PANGEA ---------- */
+app.use((req, res, next) => {
+  const o = req.headers.origin;
+  if (o && ORIGENES.includes(o)) { res.set("Access-Control-Allow-Origin", o); res.set("Vary", "Origin"); res.set("Access-Control-Allow-Headers", "content-type, authorization"); res.set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE"); }
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
+const fallo = (status, error) => Object.assign(new Error(error), { status });
+const sha1 = (s) => createHash("sha1").update(s).digest("hex");
+const firmaCld = (p) => sha1(Object.keys(p).sort().map((k) => `${k}=${p[k]}`).join("&") + nube.secreto);
+const igual = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/* ---------- entrar: clave con scrypt, sesión firmada por 30 días ---------- */
+export const hashClave = (clave, sal = randomUUID().slice(0, 16)) => sal + ":" + scryptSync(clave, sal, 32).toString("hex");
+const claveOk = (clave, h) => { const [sal, x] = String(h).split(":"); return Boolean(sal && x) && igual(hashClave(clave, sal).split(":")[1], x); };
+const firmar = (o) => { const b = Buffer.from(JSON.stringify(o)).toString("base64url"); return b + "." + createHmac("sha256", SECRETO).update(b).digest("base64url"); };
+const leerSesion = (t) => { const [b, f] = String(t || "").split("."); if (!b || !f || !igual(f, createHmac("sha256", SECRETO).update(b).digest("base64url"))) return null; const o = JSON.parse(Buffer.from(b, "base64url").toString()); return o.exp > Date.now() ? o : null; };
+const intentos = new Map(); // freno a quien prueba claves
+app.post("/api/entrar", (req, res) => {
+  const ip = req.headers["x-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress;
+  if ((intentos.get(ip) ?? 0) >= 10) throw fallo(429, "Demasiados intentos. Probá de nuevo en unos minutos.");
+  const u = USUARIOS.find((x) => x.u === String(req.body?.usuario ?? "").trim().toLowerCase());
+  if (!u || !claveOk(String(req.body?.clave ?? ""), u.h)) { // solo cuentan los intentos fallidos, y se olvidan a los 10 minutos
+    intentos.set(ip, (intentos.get(ip) ?? 0) + 1); setTimeout(() => intentos.set(ip, Math.max(0, (intentos.get(ip) ?? 1) - 1)), 10 * 60e3);
+    throw fallo(401, "Usuario o clave incorrectos.");
+  }
+  res.json({ token: firmar({ u: u.u, exp: Date.now() + 30 * 864e5 }), yo: { u: u.u, n: u.n, admin: Boolean(u.admin) } });
+});
+const quien = (req) => { const s = leerSesion((req.headers.authorization || "").replace(/^Bearer /, "")); const u = s && USUARIOS.find((x) => x.u === s.u); if (!u) throw fallo(401, "Entrá de nuevo."); return u; };
+
+/* ---------- el catálogo: un JSON en Cloudinary ---------- */
+// { fotos: { idProducto: [foto] }, nuevos: [producto], tiendas: { nombre: foto } }  · foto = { id, v, ancho, alto, por, ts }
+let catalogo = null, fila = Promise.resolve();
+async function cargar() {
+  if (catalogo) return catalogo;
+  const r = await fetch(`https://res.cloudinary.com/${nube.nombre}/raw/upload/${CARPETA}catalogo.json?t=${Date.now()}`);
+  catalogo = r.ok ? await r.json() : { fotos: {}, nuevos: [], tiendas: {} };
+  return catalogo;
+}
+async function guardar(c) {
+  const p = { invalidate: "true", overwrite: "true", public_id: CARPETA + "catalogo.json", timestamp: Math.floor(Date.now() / 1000) };
+  const f = new FormData(); for (const k in p) f.append(k, p[k]); f.append("api_key", nube.clave); f.append("signature", firmaCld(p));
+  f.append("file", new Blob([JSON.stringify(c)], { type: "application/json" }), "catalogo.json");
+  const r = await fetch(`https://api.cloudinary.com/v1_1/${nube.nombre}/raw/upload`, { method: "POST", body: f }).then((x) => x.json()).catch(() => ({}));
+  if (!r.version) throw fallo(502, "No se pudo guardar. Probá de nuevo.");
+  catalogo = c;
+}
+/** De a uno: dos cambios a la vez no se pisan */
+const cambiar = (fn) => (fila = fila.then(async () => { const c = structuredClone(await cargar()); const r = await fn(c); await guardar(c); return r; }, async () => { const c = structuredClone(await cargar()); const r = await fn(c); await guardar(c); return r; }));
+
+app.get("/api/catalogo", async (req, res) => { quien(req); res.json(await cargar()); });
+
+/* ---------- fotos: el celular sube directo a Cloudinary con un permiso firmado ---------- */
+app.post("/api/permiso", (req, res) => {
+  quien(req);
+  const datos = { allowed_formats: "jpg,jpeg,png,webp,heic", eager: MINI, folder: CARPETA + "fotos", format: "webp", timestamp: Math.floor(Date.now() / 1000), transformation: FOTO };
+  res.json({ url: `https://api.cloudinary.com/v1_1/${nube.nombre}/image/upload`, datos: { ...datos, api_key: nube.clave, signature: firmaCld(datos) } });
+});
+/** La respuesta de Cloudinary, comprobada con su firma */
+function laFoto(b, u) {
+  const id = String(b?.public_id ?? ""), v = String(b?.version ?? ""), f = String(b?.signature ?? "");
+  if (!id.startsWith(CARPETA + "fotos/") || !/^[\w./-]+$/.test(id) || !/^\d{1,12}$/.test(v) || !igual(f.padEnd(40), sha1(`public_id=${id}&version=${v}${nube.secreto}`).padEnd(40))) throw fallo(400, "Esa foto no se pudo comprobar. Subila de nuevo.");
+  const n = (x) => (Number.isInteger(x) && x > 0 && x < 20000 ? x : null);
+  return { id, v: Number(v), ancho: n(b.width), alto: n(b.height), por: u.u, ts: Date.now() };
+}
+async function borrarRemota(id) {
+  const p = { invalidate: "true", public_id: id, timestamp: Math.floor(Date.now() / 1000) };
+  await fetch(`https://api.cloudinary.com/v1_1/${nube.nombre}/image/destroy`, { method: "POST", body: new URLSearchParams({ ...p, api_key: nube.clave, signature: firmaCld(p) }) }).catch(() => {});
+}
+const idOk = (x) => /^[\w-]{1,40}$/.test(String(x ?? ""));
+const MAX_FOTOS = 8;
+
+// sumar foto a un producto
+app.post("/api/productos/:id/fotos", async (req, res) => {
+  const u = quien(req); if (!idOk(req.params.id)) throw fallo(400, "Producto no válido.");
+  const foto = laFoto(req.body, u);
+  res.status(201).json(await cambiar((c) => { const l = (c.fotos[req.params.id] ??= []); if (l.some((x) => x.id === foto.id)) return l; if (l.length >= MAX_FOTOS) throw fallo(409, `Cada producto tiene hasta ${MAX_FOTOS} fotos.`); l.push(foto); return l; }));
+});
+// ordenar (la primera es la principal) o sacar fotos
+app.put("/api/productos/:id/fotos", async (req, res) => {
+  quien(req); if (!idOk(req.params.id)) throw fallo(400, "Producto no válido.");
+  const orden = Array.isArray(req.body?.orden) ? req.body.orden.map(String) : null; if (!orden) throw fallo(400, "Falta el orden.");
+  let sacadas = [];
+  const l = await cambiar((c) => { const antes = c.fotos[req.params.id] ?? []; const nueva = orden.map((id) => antes.find((x) => x.id === id)).filter(Boolean); sacadas = antes.filter((x) => !nueva.includes(x)); if (nueva.length) c.fotos[req.params.id] = nueva; else delete c.fotos[req.params.id]; return nueva; });
+  await Promise.all(sacadas.map((x) => borrarRemota(x.id)));
+  res.json(l);
+});
+
+/* ---------- productos nuevos ---------- */
+const MODOS = { b2b: ["food", "snacks", "supplies", "home", "fashion", "beauty", "accessories"], b2c: ["food", "snacks", "supplies", "home", "fashion", "beauty", "accessories"], c2c: ["electronics", "furniture", "fashion", "books", "hobbies", "baby", "services"] };
+const txt = (v, max, nombre, opcional) => { const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : ""; if ((!s && !opcional) || s.length > max) throw fallo(400, `Revisá ${nombre}.`); return s; };
+const num = (v, min, max, nombre) => { const n = Number(v); if (!Number.isFinite(n) || n < min || n > max) throw fallo(400, `Revisá ${nombre}.`); return Math.round(n); };
+function elProducto(b) {
+  const modo = b?.modo; if (!MODOS[modo]) throw fallo(400, "Elegí Wholesale, Retail o Community.");
+  const cat = b.cat; if (!MODOS[modo].includes(cat)) throw fallo(400, "Elegí una categoría.");
+  const p = { modo, cat, en: txt(b.en, 80, "el nombre en inglés"), ko: txt(b.ko, 80, "el nombre en coreano", true), seller: txt(b.seller, 50, "el vendedor"), d: { en: txt(b.den, 500, "la descripción", true), ko: txt(b.dko, 500, "la descripción en coreano", true) } };
+  if (modo === "b2b") { p.unit = { en: txt(b.unit, 20, "la unidad"), ko: txt(b.unitKo, 20, "la unidad en coreano", true) }; p.moq = num(b.moq, 1, 100000, "el mínimo"); p.price = num(b.price, 100, 100000000, "el precio"); p.origin = txt(b.origin, 2, "el origen", true).toUpperCase(); p.lead = txt(b.lead, 10, "la entrega", true) || "5–7"; p.stock = num(b.stock ?? 100, 0, 10000000, "el stock"); }
+  if (modo === "b2c") { p.price = num(b.price, 100, 100000000, "el precio"); p.origin = txt(b.origin, 2, "el origen", true).toUpperCase(); p.free = Boolean(b.free); }
+  if (modo === "c2c") { p.price = num(b.price, 0, 100000000, "el precio"); p.type = cat === "services" ? "service" : "item"; p.cond = p.type === "item" ? (b.cond === "new" ? "new" : "used") : undefined; p.area = txt(b.area, 40, "la zona"); p.gu = p.area; p.nego = Boolean(b.nego); p.deliv = (Array.isArray(b.deliv) ? b.deliv : []).filter((x) => ["meet", "ship", "online", "onsite"].includes(x)); p.days = p.type === "service" ? (Array.isArray(b.days) ? b.days : []).filter((x) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].includes(x)) : undefined; }
+  if (["food", "snacks"].includes(cat) && modo !== "c2c") p.food = { ing: { en: txt(b.ing, 300, "los ingredientes") }, al: { en: txt(b.al, 200, "los alérgenos") }, store: { en: txt(b.store, 200, "la conservación") }, shelf: { en: txt(b.shelf, 60, "el vencimiento") } };
+  return p;
+}
+app.post("/api/productos", async (req, res) => {
+  const u = quien(req), p = elProducto(req.body);
+  res.status(201).json(await cambiar((c) => { if (c.nuevos.length >= 200) throw fallo(409, "Ya hay 200 productos nuevos."); const n = { ...p, id: "n" + Date.now().toString(36), por: u.u, ts: Date.now() }; c.nuevos.push(n); return n; }));
+});
+app.put("/api/productos/:id", async (req, res) => {
+  const u = quien(req), p = elProducto(req.body);
+  res.json(await cambiar((c) => { const i = c.nuevos.findIndex((x) => x.id === req.params.id); if (i < 0) throw fallo(404, "Ese producto no existe (los de ejemplo no se editan, solo sus fotos)."); c.nuevos[i] = { ...c.nuevos[i], ...p, editado: u.u }; return c.nuevos[i]; }));
+});
+app.delete("/api/productos/:id", async (req, res) => {
+  quien(req); let fotos = [];
+  await cambiar((c) => { const i = c.nuevos.findIndex((x) => x.id === req.params.id); if (i < 0) throw fallo(404, "Ese producto no existe."); c.nuevos.splice(i, 1); fotos = c.fotos[req.params.id] ?? []; delete c.fotos[req.params.id]; });
+  await Promise.all(fotos.map((x) => borrarRemota(x.id)));
+  res.sendStatus(204);
+});
+
+/* ---------- foto de cada tienda ---------- */
+app.put("/api/tiendas/:nombre", async (req, res) => {
+  const u = quien(req), nombre = String(req.params.nombre).slice(0, 50); let vieja = null;
+  const foto = req.body?.public_id ? laFoto(req.body, u) : null;
+  const r = await cambiar((c) => { vieja = c.tiendas[nombre] ?? null; if (foto) c.tiendas[nombre] = foto; else delete c.tiendas[nombre]; return c.tiendas[nombre] ?? null; });
+  if (vieja && vieja.id !== foto?.id) await borrarRemota(vieja.id);
+  res.json(r);
+});
+
+app.get("/", (_req, res) => res.type("text").send("Servidor del panel de PANGEA. La página está en GitHub Pages."));
+app.use((err, _req, res, _next) => { if (!err.status) console.error(err); res.status(err.status || 500).json({ error: err.status ? err.message : "Algo falló. Probá de nuevo." }); });
+
+const PORT = process.env.PORT || 4191;
+if (process.argv[1]?.endsWith("index.js")) app.listen(PORT, () => console.log(`Panel de PANGEA en http://localhost:${PORT} · ${USUARIOS.length} usuarios`));

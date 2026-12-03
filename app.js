@@ -26,11 +26,25 @@ const un = (p, n) => { const u = L(p.unit); return S.lang === 'en' && n !== 1 ? 
 const IMGS = ['pako-thumbs', 'pako-walk-box', 'pako-bags', 'pako-packing', 'pako-wave', 'pako-heart', 'pako-phone', 'pako-support', 'mondo-walk-bags', 'mondo-laptop', 'mondo-present', 'mondo-pallet', 'mondo-tablet', 'mondo-wave', 'mondo-thumbs', 'mondo-sit'];
 IMGS.forEach(n => { const i = new Image(); i.src = img(n); });
 
-const all = () => [...PG.b2b.map(p => ({ ...p, kind: 'b2b' })), ...PG.b2c.map(p => ({ ...p, kind: 'b2c' })), ...S.mine.map(p => ({ ...p, kind: 'c2c' })), ...PG.c2c.map(p => ({ ...p, kind: 'c2c' }))];
+/* ---------- lo que se carga desde el panel ---------- */
+PG.extra = { fotos: {}, nuevos: [], tiendas: {} };
+const NUBE = 'https://res.cloudinary.com/' + (PG.nube || '') + '/image/upload/';
+const fotoUrl = (x, chica) => NUBE + (chica ? 'c_fill,g_auto,h_600,q_auto,w_600,f_webp/' : '') + 'v' + x.v + '/' + x.id + '.webp';
+const fotosDe = p => (p && PG.extra.fotos[p.id]) || [];
+/** Los productos nuevos, con lo que la página necesita para mostrarlos */
+const nuevosDe = kind => PG.extra.nuevos.filter(p => p.modo === kind).map(p => ({ art: ['box', '#d9993f', '#2e7d6b'], rating: 0, reviews: 0, km: 0, rep: 0, status: 'available', ...p, ...(kind === 'b2b' ? { tiers: [[p.moq, p.price]] } : {}), nuevo: true }));
+const b2bAll = () => [...nuevosDe('b2b'), ...PG.b2b], b2cAll = () => [...nuevosDe('b2c'), ...PG.b2c], c2cAll = () => [...nuevosDe('c2c'), ...PG.c2c];
+/** La foto (o el dibujo si no tiene) */
+const thumbHTML = (p, chica = true) => { const f = fotosDe(p)[0]; return f ? `<img src="${fotoUrl(f, chica)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover">` : art(p); };
+async function cargarExtra() {
+  if (!PG.nube) return;
+  try { const r = await fetch(`https://res.cloudinary.com/${PG.nube}/raw/upload/pangea/catalogo.json?t=${Date.now()}`); if (r.ok) { PG.extra = { fotos: {}, nuevos: [], tiendas: {}, ...(await r.json()) }; render(true); } } catch (e) { /* sin conexión: queda lo de ejemplo */ }
+}
+const all = () => [...b2bAll().map(p => ({ ...p, kind: 'b2b' })), ...b2cAll().map(p => ({ ...p, kind: 'b2c' })), ...S.mine.map(p => ({ ...p, kind: 'c2c' })), ...c2cAll().map(p => ({ ...p, kind: 'c2c' }))];
 const find = id => all().find(p => p.id === id);
 const tierPrice = (p, q) => { let pr = p.tiers[0][1]; p.tiers.forEach(([m, v]) => { if (q >= m) pr = v; }); return pr; };
 const linePrice = l => { const p = find(l.id); if (!p) return 0; return p.kind === 'b2b' ? tierPrice(p, l.qty) * l.qty : p.price * l.qty; };
-const art = (p) => PG.art(p.art[0], p.art[1], p.art[2]);
+const art = (p) => PG.art(...(p.art || ['box', '#d9993f', '#2e7d6b']));
 const modeOf = p => (p.kind === 'b2b' ? 'wholesale' : p.kind === 'b2c' ? 'retail' : 'community');
 const guideFor = m => (m === 'wholesale' ? 'mondo' : 'pako');
 const slug = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -99,7 +113,7 @@ function card(p) {
     meta = `${esc(p.area)}${p.km ? ' · ' + p.km + ' ' + t('km') : ''}`;
     price = `${p.per && L(p.per) === t('from') ? '<span class="small muted">' + t('from') + '</span> ' : ''}${won(p.price)}${p.per && L(p.per) !== t('from') ? '<span class="small muted"> ' + L(p.per) + '</span>' : ''}${p.nego ? ' <span class="small muted">· ' + t('negotiable') + '</span>' : ''}`;
   }
-  return `<a class="card" href="#item-${p.id}"><div class="thumb">${art(p)}<div class="tl">${chips}</div></div>
+  return `<a class="card" href="#item-${p.id}"><div class="thumb${fotosDe(p).length ? ' foto' : ''}">${thumbHTML(p)}<div class="tl">${chips}</div></div>
     <button class="fav" data-act="fav" data-id="${p.id}" aria-pressed="${fav}" aria-label="${t('favourite')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
     <div class="body"><div class="nm">${esc(nm(p))}</div><div class="meta">${meta}</div><div class="pr">${price}</div></div></a>`;
 }
@@ -107,7 +121,7 @@ function card(p) {
 /* ================= views ================= */
 const V = {};
 V.home = () => {
-  const foods = PG.b2c.filter(p => ['snacks', 'food', 'drinks'].includes(p.cat)).map(p => ({ ...p, kind: 'b2c' }));
+  const foods = b2cAll().filter(p => ['snacks', 'food'].includes(p.cat)).map(p => ({ ...p, kind: 'b2c' }));
   return `<section class="hero band"><div class="wrap hgrid">
     <div><span class="chip acc">${t('slogan')}</span><h1>${t('heroTitle')}</h1><p class="lead">${t('heroText')}</p>
       <div class="actions"><a class="btn" href="#retail">${t('explore')} ${t('retail')}</a><a class="btn ghost" href="#wholesale">${t('wholesale')} · B2B</a></div>
@@ -132,7 +146,7 @@ function dots(x0, y0, cx, cy, x1, y1, n, delay) {
 /* ----- catalogs ----- */
 function catalog(mode) {
   const f = S.f[mode];
-  const src = mode === 'wholesale' ? PG.b2b.map(p => ({ ...p, kind: 'b2b' })) : mode === 'retail' ? PG.b2c.map(p => ({ ...p, kind: 'b2c' })) : [...S.mine.filter(p => p.status !== 'pending').map(p => ({ ...p, kind: 'c2c' })), ...PG.c2c.map(p => ({ ...p, kind: 'c2c' }))];
+  const src = mode === 'wholesale' ? b2bAll().map(p => ({ ...p, kind: 'b2b' })) : mode === 'retail' ? b2cAll().map(p => ({ ...p, kind: 'b2c' })) : [...S.mine.filter(p => p.status !== 'pending').map(p => ({ ...p, kind: 'c2c' })), ...c2cAll().map(p => ({ ...p, kind: 'c2c' }))];
   const pr = p => (p.kind === 'b2b' ? p.tiers[0][1] : p.price);
   const q = S.q.trim().toLowerCase();
   let list = src.filter(p => (!q || (p.en + ' ' + (p.ko || '') + ' ' + (p.seller || '') + ' ' + catName(p.cat)).toLowerCase().includes(q))
@@ -209,7 +223,9 @@ V.item = id => {
         <div class="facts"><div><b>${t('area')}</b>${esc(p.area)}</div><div><b>${isSvc ? t('serviceMode') : t('deliv')}</b>${delivList(p.deliv) || '—'}</div>${isSvc ? `<div style="grid-column:1/-1"><b>${t('availableDays')}</b>${dayList(p.days) || '—'}</div>` : ''}</div>
         <div class="actions">${sold ? `<span class="chip dark">${t('sold')}</span>` : isSvc ? `<a class="btn" href="#chat-${p.id}">${t('askService')}</a><a class="btn ghost" href="#request-${p.id}">${S.lang === 'ko' ? '예약하기' : 'Book'}</a>` : `<a class="btn" href="#chat-${p.id}">${t('contact')}</a>`}${favBtn}</div></div>`;
   }
-  return `<div class="wrap">${crumbs}<div class="item"><div class="pic">${art(p)}</div><div>${right}</div></div></div>`;
+  const fs2 = fotosDe(p);
+  const pic = fs2.length ? `<div class="gal" id="gal"><div class="gal-pista">${fs2.map((x, i) => `<img src="${fotoUrl(x)}" alt="${esc(nm(p))} ${i + 1}" ${i ? 'loading="lazy"' : ''} ${x.ancho ? `width="${x.ancho}" height="${x.alto}"` : ''}>`).join('')}</div>${fs2.length > 1 ? `<div class="gal-mini">${fs2.map((x, i) => `<button data-act="galgo" data-i="${i}" aria-label="Foto ${i + 1}"><img src="${fotoUrl(x, true)}" alt=""></button>`).join('')}</div>` : ''}</div>` : `<div class="pic">${art(p)}</div>`;
+  return `<div class="wrap">${crumbs}<div class="item">${pic}<div>${right}</div></div></div>`;
 };
 S.qty = {};
 
@@ -227,7 +243,7 @@ V.cart = () => {
   return `<div class="wrap band"><h1>${t('cartTitle')}</h1><div class="two" style="margin-top:16px"><div>${S.cart.map(l => {
     const p = find(l.id); if (!p) return '';
     const unit = p.kind === 'b2b' ? tierPrice(p, l.qty) : p.price, min = p.kind === 'b2b' ? p.moq : 1;
-    return `<div class="line"><a class="mini" href="#item-${p.id}">${art(p)}</a><div><a href="#item-${p.id}" style="text-decoration:none;font-weight:800">${esc(nm(p))}</a><div class="small muted">${p.kind === 'b2b' ? t('wholesale') + ' · ' + won(unit) + ' / ' + L(p.unit) : won(unit)}</div>
+    return `<div class="line"><a class="mini" href="#item-${p.id}" style="overflow:hidden">${thumbHTML(p)}</a><div><a href="#item-${p.id}" style="text-decoration:none;font-weight:800">${esc(nm(p))}</a><div class="small muted">${p.kind === 'b2b' ? t('wholesale') + ' · ' + won(unit) + ' / ' + L(p.unit) : won(unit)}</div>
       <div class="qty" style="margin-top:6px"><button data-act="cq-" data-id="${p.id}" aria-label="−" ${l.qty <= min ? 'disabled' : ''}>−</button><input type="number" value="${l.qty}" readonly aria-label="${t('qty')}"><button data-act="cq+" data-id="${p.id}" aria-label="+">+</button></div></div>
       <div style="text-align:right"><b class="nowrap">${won(unit * l.qty)}</b><br><button class="btn ghost sm" style="margin-top:6px" data-act="rm" data-id="${p.id}">${t('remove')}</button></div></div>`;
   }).join('')}</div>${sumBox(`<button class="btn block" style="margin-top:14px" data-act="tocheckout">${t('checkout')}</button><a class="btn ghost block" style="margin-top:8px" href="#${S.mode}">${t('continueShop')}</a>`)}</div></div>`;
@@ -291,7 +307,7 @@ V.req = id => {
     ${food ? `<label for="rp">${t('portions')}</label><input id="rp" type="number" min="1" value="${p.portions}"><label>${t('pickupDelivery')}</label><div class="pills"><label class="check" style="margin:4px 12px 4px 0"><input type="radio" name="rm" value="pickup" checked> ${t('pickup')}</label><label class="check" style="margin:4px 0"><input type="radio" name="rm" value="delivery"> ${t('delivery')}</label></div>` : ''}
     <label for="rn">${t('notes')}</label><textarea id="rn"></textarea>${food ? `<p class="small muted" style="margin-top:8px">${t('foodNote')}</p>` : ''}
     <button class="btn" style="margin-top:14px">${t('sendRequest')}</button></form>
-    <div class="panel" style="text-align:center"><div class="pic" style="aspect-ratio:1.4">${art(p)}</div><p style="font-weight:800;margin-top:10px">${esc(nm(p))}</p><p class="disp" style="font-size:22px">${won(p.price)}</p></div></div></div>`;
+    <div class="panel" style="text-align:center"><div class="pic" style="aspect-ratio:1.4;overflow:hidden">${thumbHTML(p, false)}</div><p style="font-weight:800;margin-top:10px">${esc(nm(p))}</p><p class="disp" style="font-size:22px">${won(p.price)}</p></div></div></div>`;
 };
 
 /* ----- chat ----- */
@@ -301,7 +317,7 @@ V.chat = id => {
   if (!S.user) { setTimeout(() => needUser(() => go('chat-' + id)), 50); return V.item(id); }
   const msgs = S.chats[id] || [];
   return `<div class="wrap band" style="max-width:760px"><nav class="crumbs"><a href="#item-${id}">← ${esc(nm(p))}</a></nav><div class="chat">
-    <div class="head"><div class="mini">${art(p)}</div><div><b>${esc(p.seller)}</b><div class="small muted">${esc(nm(p))} · ${won(p.price)}</div></div></div>
+    <div class="head"><div class="mini" style="overflow:hidden">${thumbHTML(p)}</div><div><b>${esc(p.seller)}</b><div class="small muted">${esc(nm(p))} · ${won(p.price)}</div></div></div>
     <div class="msgs" id="msgs"><div class="msg sys">${S.lang === 'ko' ? '안전 팁: 공공장소에서 만나고, 거래 전에는 송금하지 마세요. (데모 채팅)' : 'Safety tip: meet in public places and never pay before you see the item. (Demo chat)'}</div>${msgs.map(m => `<div class="msg ${m.me ? 'me' : ''}">${esc(m.txt)}</div>`).join('')}</div>
     <div class="quick">${[t('isAvailable'), t('pickupWhen'), t('offer') + ': ' + won(Math.round(p.price * 0.9 / 1000) * 1000)].map(q => `<button data-act="quick" data-txt="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     <form class="compose" id="chatForm" data-id="${id}"><input id="cmsg" placeholder="${t('typeMsg')}" autocomplete="off" aria-label="${t('typeMsg')}"><button class="btn">${t('send')}</button></form></div></div>`;
@@ -359,7 +375,8 @@ V.store = sl => {
   const rated = list.filter(p => p.rating || p.rep), avg = rated.length ? (rated.reduce((a, p) => a + (p.rating || p.rep), 0) / rated.length).toFixed(1) : null, nrev = list.reduce((a, p) => a + (p.reviews || 0), 0);
   const where = info ? info.area : [...new Set(list.map(p => p.area))].join(' · ');
   const chat = !biz && list.find(p => p.status !== 'sold');
-  return `<div class="wrap band"><div class="cat-head"><img src="${img(biz ? 'mondo-present' : 'pako-phone')}" alt="">
+  const logo = PG.extra.tiendas[name];
+  return `<div class="wrap band"><div class="cat-head">${logo ? `<img src="${fotoUrl(logo, true)}" alt="${esc(name)}" style="border-radius:20px;animation:none;aspect-ratio:1;object-fit:cover">` : `<img src="${img(biz ? 'mondo-present' : 'pako-phone')}" alt="">`}
     <div><span class="chip ok">✓ ${t(biz ? 'verifiedBiz' : 'verifiedSeller')}</span><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${esc(name)}</h1>
       <p class="muted" style="margin-top:6px">${info ? L(info.kind) + ' · ' : ''}${t('area2')}: ${esc(where)}${info ? ' · ' + t('since') + ' ' + info.since : ''}</p>
       ${avg ? `<p style="margin-top:6px"><span class="stars">★ ${avg}</span> <span class="small muted">${biz ? '(' + nrev + ' ' + t('reviews') + ')' : t('reputation')}</span></p>` : ''}
@@ -368,20 +385,20 @@ V.store = sl => {
 };
 V.foods = () => {
   const isFood = p => p.food;
-  const w = PG.b2b.filter(isFood).map(p => ({ ...p, kind: 'b2b' })), rt = PG.b2c.filter(isFood).map(p => ({ ...p, kind: 'b2c' }));
+  const w = b2bAll().filter(isFood).map(p => ({ ...p, kind: 'b2b' })), rt = b2cAll().filter(isFood).map(p => ({ ...p, kind: 'b2c' }));
   return `<div class="wrap band"><div class="cat-head"><img src="${img('pako-bags')}" alt=""><div><h1 style="font-size:clamp(28px,4vw,40px)">${t('intlFoods')}</h1><div class="say">${t('intlFoodsText')}</div></div></div>
     <div class="rowhead"><h2>${t('retail')} · B2C</h2><a class="btn ghost sm" href="#retail">${t('seeAll')}</a></div><div class="grid">${rt.map(card).join('')}</div>
     <div class="rowhead" style="margin-top:28px"><h2>${t('wholesale')} · B2B</h2><a class="btn ghost sm" href="#wholesale">${t('seeAll')}</a></div><div class="grid">${w.map(card).join('')}</div>
     <p class="small muted" style="margin-top:18px">${t('foodNote')}</p></div>`;
 };
 V.services = () => {
-  const l = [...S.mine.filter(p => p.type === 'service'), ...PG.c2c.filter(p => p.type === 'service')].map(p => ({ ...p, kind: 'c2c' }));
+  const l = [...S.mine.filter(p => p.type === 'service'), ...c2cAll().filter(p => p.type === 'service')].map(p => ({ ...p, kind: 'c2c' }));
   return `<div class="wrap band"><div class="cat-head"><img src="${img('pako-support')}" alt=""><div><h1 style="font-size:clamp(28px,4vw,40px)">${t('localServices')}</h1><div class="say">${t('localServicesText')}</div></div></div>
     <div class="grid">${l.map(card).join('')}</div><div class="actions"><a class="btn" href="#post-service">+ ${t('postService')}</a></div></div>`;
 };
 V.categories = () => {
   const block = (mode, src) => `<div class="panel" style="margin-top:16px"><h2>${t(mode)} <span class="small muted">${t(mode + 'Tag')}</span></h2><div class="pills" style="margin-top:12px">${catsIn(mode, src).map(c => `<button class="pill" data-act="gocat" data-m="${mode}" data-c="${c}">${catName(c)} <span class="muted">· ${src.filter(p => p.cat === c).length}</span></button>`).join('')}</div></div>`;
-  return `<div class="wrap band"><h1>${t('categoriesTitle')}</h1>${block('wholesale', PG.b2b)}${block('retail', PG.b2c)}${block('community', PG.c2c)}</div>`;
+  return `<div class="wrap band"><h1>${t('categoriesTitle')}</h1>${block('wholesale', b2bAll())}${block('retail', b2cAll())}${block('community', c2cAll())}</div>`;
 };
 
 /* ----- info pages ----- */
@@ -456,6 +473,7 @@ document.addEventListener('click', e => {
   if (a === 'ptype') { postType = b.dataset.v; return render(true); }
   if (a === 'quick') { const f = $('#chatForm'); return sendChat(f.dataset.id, b.dataset.txt); }
   if (a === 'replay') return startIntro();
+  if (a === 'galgo') { const g = $('#gal .gal-pista'); g.scrollTo({ left: g.clientWidth * +b.dataset.i, behavior: 'smooth' }); return; }
   if (a === 'gocat') { const f = S.f[b.dataset.m]; f.cat = b.dataset.c; if (b.dataset.m === 'community') f.type = b.dataset.c === 'services' ? 'service' : 'item'; return go(b.dataset.m); }
   if (a === 'bud') return;
 });
@@ -538,6 +556,7 @@ function buddySay(g, pose, txt, dur, force) {
 function buddyRest() { if (S.buddyOff) return; bud.classList.remove('out', 'menuopen'); bud.classList.add('peek'); $('#budImg').src = img(budImgs(guideFor(S.mode)).peek); }
 function buddyContext(ctx) {
   budCtx = ctx; clearTimeout(idleTimer); clearTimeout(budTimer);
+  if (location.hash === '#admin') { bud.className = ''; return; } // en el panel no asoma
   if (S.buddyOff || !$('#intro').classList.contains('gone')) { bud.className = ''; return; }
   const g = guideFor(document.body.dataset.mode === 'home' ? 'retail' : S.mode);
   $('#budImg').src = img(budImgs(g).peek); bud.classList.remove('out', 'menuopen'); bud.classList.add('peek');
@@ -629,8 +648,12 @@ function endIntro(route) {
 $('#skipBtn').addEventListener('click', () => endIntro(location.hash.slice(1) || 'home'));
 $('#browseBtn').addEventListener('click', () => endIntro('home'));
 
+/* ================= para el panel (panel.js) ================= */
+window.PGX = { S, V, t, L, esc, won, img, render, go, toast, all, find, art, nm, catName, orig, modeOf, fotosDe, fotoUrl, thumbHTML, slug, storeLink, b2bAll, b2cAll, c2cAll, openModal, closeModal, cargarExtra };
+
 /* ================= start ================= */
 introText();
 if (!S.introSeen && !location.hash) { startIntro(); render(); }
 else { intro.classList.add('gone'); intro.style.display = 'none'; render(); }
+cargarExtra();
 }
