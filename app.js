@@ -68,9 +68,20 @@ function needUser(fn, biz) {
     return openModal(`<img src="${img('mondo-tablet')}" alt="" style="width:150px;display:block;margin:0 auto 8px"><h2>${t('needBiz')}</h2><p class="muted" style="margin:10px 0 16px">${t('bizNote')}</p><button class="btn block" data-act="makebiz">${t('switchBiz')}</button>`);
   }
   openModal(`<img src="${img(biz ? 'mondo-wave' : 'pako-wave')}" alt="" style="width:120px;display:block;margin:0 auto 8px"><h2>${t('signTitle')}</h2><p class="muted" style="margin:8px 0 6px">${t('signText')}</p>
+    <button type="button" class="btn ghost block gbtn" data-act="google" data-biz="${biz ? 1 : ''}" style="margin-top:14px"><span class="gG" aria-hidden="true">G</span>${t('google')}</button>
+    <div class="or"><span>${t('or')}</span></div>
     <form id="signForm"><label for="sn">${t('name')}</label><input id="sn" value="Demo User" required><label for="se">${t('email')}</label><input id="se" type="email" value="demo@pangea.kr" required>
     <label class="check"><input type="checkbox" id="sb" ${biz ? 'checked' : ''}> ${t('bizAccount')}</label><p class="small muted">${t('bizNote')}</p>
     <button class="btn block" style="margin-top:14px">${t('demoUser')}</button></form>`);
+}
+
+/** Simulación de "Continuar con Google": elegir una cuenta de prueba. No hay Google de verdad ni se pide clave */
+const CUENTAS_G = [{ name: 'Demo User', email: 'demo.user@gmail.com' }, { name: 'Mina Kim', email: 'mina.kim.demo@gmail.com' }, { name: 'Lucas Pereira', email: 'lucas.demo@gmail.com' }];
+function elegirGoogle(biz) {
+  openModal(`<div style="text-align:center"><span class="gG big" aria-hidden="true">G</span><h2 style="margin-top:8px">${t('chooseAcc')}</h2><p class="muted small" style="margin-top:4px">${t('toContinue')} PANGEA</p></div>
+    <div style="margin-top:14px">${CUENTAS_G.map((c, i) => `<button class="gacc" data-act="gpick" data-i="${i}" data-biz="${biz ? 1 : ''}"><span class="gav">${esc(c.name[0])}</span><span><b>${esc(c.name)}</b><br><span class="small muted">${esc(c.email)}</span></span></button>`).join('')}
+    <button class="gacc" data-act="gother" data-biz="${biz ? 1 : ''}"><span class="gav" style="background:var(--tile);color:var(--ink)">+</span><b>${t('anotherAcc')}</b></button></div>
+    <p class="small muted" style="margin-top:14px;background:var(--tile);padding:10px 12px;border-radius:12px">ⓘ ${t('googleDemo')}</p>`);
 }
 
 /* ================= header, tabs, static text ================= */
@@ -82,7 +93,7 @@ function chrome() {
   $('#soon').textContent = t('langSoon');
   $$('#langMenu [data-lang]').forEach(b => b.setAttribute('aria-current', b.dataset.lang === S.lang));
   $('#accLbl').textContent = S.user ? S.user.name.split(' ')[0] : t('signIn');
-  const n = S.cart.reduce((a, l) => a + l.qty, 0);
+  const n = S.cart.length; // productos distintos (un pedido mayorista de 20 bolsas cuenta como 1)
   $('#cartN').hidden = !n; $('#cartN').textContent = n > 99 ? '99+' : n;
   $('#fcart').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11h10.8L21 7H7"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/></svg>${t('cart')}${n ? ' · ' + n : ''}`;
   $('#fSlogan').textContent = t('slogan'); $('#fDemo').textContent = t('demoBar');
@@ -363,7 +374,7 @@ V.account = () => {
   if (S.accTab === 'favourites') { const fs = S.favs.map(find).filter(Boolean); body = fs.length ? `<div class="grid">${fs.map(card).join('')}</div>` : none; }
   if (S.accTab === 'payments') body = `<p class="small muted" style="margin-bottom:12px">${t('cardsNote')}</p>${S.cards.map(c => `<div class="rowcard"><span style="display:flex;gap:10px;align-items:center">${ccIcon(c.brand)}<b>${c.brand} •••• ${c.last4}</b><span class="small muted">${c.exp}</span>${c.def ? `<span class="chip ok">${t('default')}</span>` : ''}</span><span>${c.def ? '' : `<button class="btn ghost sm" data-act="defcard" data-id="${c.id}">${t('default')}</button> `}<button class="btn ghost sm" data-act="rmcard" data-id="${c.id}">${t('remove')}</button></span></div>`).join('')}
     <form class="panel" id="cardForm" style="margin-top:12px;max-width:480px"><h3>${t('addCard')}</h3>${cardFields().replace(/<label class="check">.*?<\/label>/, '')}<button class="btn" style="margin-top:12px">${t('addCard')}</button></form>`;
-  return `<div class="wrap band"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h1>${t('accTitle')}</h1><p class="muted">${esc(S.user.name)} · ${esc(S.user.email)} ${S.user.biz ? `<span class="chip ok">✓ ${t('verifiedBiz')}</span>` : ''}</p></div><button class="btn ghost sm" data-act="signout">${t('signOut')}</button></div>
+  return `<div class="wrap band"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h1>${t('accTitle')}</h1><p class="muted">${esc(S.user.name)} · ${esc(S.user.email)} ${S.user.google ? `<span class="chip"><span class="gG" aria-hidden="true">G</span> ${t('viaGoogle')}</span>` : ''} ${S.user.biz ? `<span class="chip ok">✓ ${t('verifiedBiz')}</span>` : ''}</p></div><button class="btn ghost sm" data-act="signout">${t('signOut')}</button></div>
     <div class="tabsbar">${tabs.map(k => `<button class="pill" data-act="acctab" data-v="${k}" aria-pressed="${S.accTab === k}">${t(k)}</button>`).join('')}</div>${body}</div>`;
 };
 
@@ -464,6 +475,9 @@ document.addEventListener('click', e => {
   if (a === 'tocheckout') return needUser(() => go('checkout'));
   if (a === 'signin') return needUser(() => render(true));
   if (a === 'signout') { S.user = null; save('user'); return go('home'); }
+  if (a === 'google') return elegirGoogle(b.dataset.biz);
+  if (a === 'gother') { const fn = pending; closeModal(); return needUser(fn || (() => render(true)), Boolean(b.dataset.biz)); }
+  if (a === 'gpick') { const c = CUENTAS_G[+b.dataset.i]; S.user = { name: c.name, email: c.email, biz: Boolean(b.dataset.biz), google: true }; save('user'); closeModal(); toast(t('viaGoogle') + ' ✓'); const fn = pending; pending = null; if (fn) fn(); else render(true); return; }
   if (a === 'makebiz') { S.user.biz = true; save('user'); closeModal(); const fn = pending; pending = null; if (fn) fn(); else render(true); return; }
   if (a === 'acctab') { S.accTab = b.dataset.v; return render(true); }
   if (a === 'confirmq') { const qq = S.quotes.find(x => x.id === id); qq.confirmed = true; save('quotes'); toast(t('st_confirmed') + ' ✓'); return render(true); }
