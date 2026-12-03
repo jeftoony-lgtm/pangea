@@ -29,13 +29,13 @@ IMGS.forEach(n => { const i = new Image(); i.src = img(n); });
 /* ---------- lo que se carga desde el panel ---------- */
 PG.extra = { fotos: {}, nuevos: [], tiendas: {} };
 const NUBE = 'https://res.cloudinary.com/' + (PG.nube || '') + '/image/upload/';
-const fotoUrl = (x, chica) => NUBE + (chica ? 'c_fill,g_auto,h_600,q_auto,w_600,f_webp/' : '') + 'v' + x.v + '/' + x.id + '.webp';
+const fotoUrl = (x, chica) => NUBE + (chica ? 'c_limit,h_700,q_auto:good,w_700,f_webp/' : '') + 'v' + x.v + '/' + x.id + '.webp';
 const fotosDe = p => (p && PG.extra.fotos[p.id]) || [];
 /** Los productos nuevos, con lo que la página necesita para mostrarlos */
 const nuevosDe = kind => PG.extra.nuevos.filter(p => p.modo === kind).map(p => ({ art: ['box', '#d9993f', '#2e7d6b'], rating: 0, reviews: 0, km: 0, rep: 0, status: 'available', ...p, ...(kind === 'b2b' ? { tiers: [[p.moq, p.price]] } : {}), nuevo: true }));
 const b2bAll = () => [...nuevosDe('b2b'), ...PG.b2b], b2cAll = () => [...nuevosDe('b2c'), ...PG.b2c], c2cAll = () => [...nuevosDe('c2c'), ...PG.c2c];
 /** La foto (o el dibujo si no tiene) */
-const thumbHTML = (p, chica = true) => { const f = fotosDe(p)[0]; return f ? `<img src="${fotoUrl(f, chica)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover">` : art(p); };
+const thumbHTML = (p, chica = true) => { const f = fotosDe(p)[0]; return f ? `<img src="${fotoUrl(f, chica)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain">` : art(p); };
 async function cargarExtra() {
   if (!PG.nube) return;
   try { const r = await fetch(`https://res.cloudinary.com/${PG.nube}/raw/upload/pangea/catalogo.json?t=${Date.now()}`); if (r.ok) { PG.extra = { fotos: {}, nuevos: [], tiendas: {}, ...(await r.json()) }; render(true); } } catch (e) { /* sin conexión: queda lo de ejemplo */ }
