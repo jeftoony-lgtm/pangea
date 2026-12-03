@@ -84,6 +84,29 @@ function elegirGoogle(biz) {
     <p class="small muted" style="margin-top:14px;background:var(--tile);padding:10px 12px;border-radius:12px">ⓘ ${t('googleDemo')}</p>`);
 }
 
+/** Mondo explica el pedido mínimo: entra caminando del costado, se sienta en el medio y habla */
+let moqTimers = [];
+function explicarMoq(p) {
+  p = p && p.kind === 'b2b' ? p : { ...b2bAll()[b2bAll().length - PG.b2b.length], kind: 'b2b' }; // por defecto: la yerba (mínimo 20 bolsas)
+  store.set('moq', true); moqTimers.forEach(clearTimeout); moqTimers = [];
+  let el = $('#moqx'); if (!el) { el = document.createElement('div'); el.id = 'moqx'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  const ejemplo = t('moqEj').replace('{name}', nm(p)).replace('{moq}', p.moq).replace('{unit}', un(p, p.moq));
+  el.innerHTML = `<div class="mx-fondo" data-act="moqok"></div><div class="mx-escena"><div class="mx-globo"><h2>${t('moqTitle')}</h2><p>${t('moqT1')}</p><p><b>${esc(ejemplo)}</b></p>
+    <table class="tiers mx-tabla">${p.tiers.map(([mn, v], i) => `<tr><td>${mn}${p.tiers[i + 1] ? '–' + (p.tiers[i + 1][0] - 1) : '+'} ${un(p, 2)}</td><td>${won(v)} / ${L(p.unit)}</td></tr>`).join('')}</table>
+    <p class="small">${t('moqT2')}</p><button class="btn block" data-act="moqok">${t('moqOk')}</button></div><img class="mx-mondo" src="${img('mondo-walk-bags')}" alt="Mondo"></div>`;
+  el.className = 'on'; bud.className = '';
+  const mondo = $('.mx-mondo', el), T = (fn, ms) => moqTimers.push(setTimeout(fn, ms));
+  T(() => el.classList.add('llega'), 30);
+  T(() => { mondo.src = img('mondo-sit'); el.classList.add('sentado'); }, 1150);
+  T(() => el.classList.add('habla'), 1400);
+  T(() => $('.mx-globo .btn', el)?.focus({ preventScroll: true }), 1500);
+}
+function cerrarMoq() {
+  const el = $('#moqx'); if (!el) return;
+  moqTimers.forEach(clearTimeout); el.classList.add('chau');
+  setTimeout(() => { el.className = ''; el.innerHTML = ''; buddyContext(budCtx); }, 450);
+}
+
 /* ================= header, tabs, static text ================= */
 function chrome() {
   document.documentElement.lang = S.lang;
@@ -212,7 +235,7 @@ V.item = id => {
       <p class="muted">${t('supplier')}: ${storeLink(p.seller)} · <span class="stars">★ ${p.rating}</span> (${p.reviews} ${t('reviews')})</p>
       <div class="panel" style="margin-top:14px"><div class="big-price">${won(up)} <span class="small muted">/ ${L(p.unit)}</span></div>
         <table class="tiers" style="margin-top:10px"><tr><th>${t('tiers')}</th><th>${t('unitPrice')}</th></tr>${p.tiers.map(([mn, v], i) => `<tr class="${up === v ? 'on' : ''}"><td>${mn}${p.tiers[i + 1] ? '–' + (p.tiers[i + 1][0] - 1) : '+'} ${un(p, 2)}</td><td>${won(v)}</td></tr>`).join('')}</table>
-        <label>${t('qty')} (${t('moq')}: ${p.moq})</label><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="q-" data-id="${p.id}" aria-label="−">−</button><input id="qin" type="number" inputmode="numeric" min="${p.moq}" value="${q}" data-id="${p.id}"><button data-act="q+" data-id="${p.id}" aria-label="+">+</button></div>
+        <label>${t('qty')} (${t('moq')}: ${p.moq}) <button type="button" class="moq-q" data-act="moq" data-id="${p.id}">ⓘ ${t('moqHelp')}</button></label><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="q-" data-id="${p.id}" aria-label="−">−</button><input id="qin" type="number" inputmode="numeric" min="${p.moq}" value="${q}" data-id="${p.id}"><button data-act="q+" data-id="${p.id}" aria-label="+">+</button></div>
         <div><b class="disp" style="font-size:22px">${won(up * q)}</b>${up < p.tiers[0][1] ? `<div class="small" style="color:var(--ok);font-weight:800">${t('youSave')} ${won((p.tiers[0][1] - up) * q)}</div>` : ''}</div></div>
         <div class="actions"><button class="btn" data-act="addb2b" data-id="${p.id}">${t('addCart')}</button><button class="btn ghost" data-act="quote" data-id="${p.id}">${t('requestQuote')}</button>${favBtn}</div></div>
       <div class="facts"><div><b>${t('origin')}</b>${orig(p.origin)}</div><div><b>${t('lead')}</b>${p.lead} ${t('days')}</div><div><b>${t('stock')}</b>${p.stock.toLocaleString()} ${un(p, 2)}</div><div><b>${t('moq')}</b>${p.moq} ${un(p, p.moq)}</div></div>
@@ -445,6 +468,7 @@ function render(keepScroll) {
   else if (V[h] && !['item', 'order', 'quote', 'chat', 'req', 'policy', 'store'].includes(h)) { html = V[h](); ctx = h === 'cart' ? 'cart' : 'home'; }
   else html = V.home();
   if (mode) { S.mode = mode; save('mode'); }
+  if (h === 'wholesale' && !store.get('moq', false) && $('#intro').classList.contains('gone')) setTimeout(() => { if (location.hash === '#wholesale' && !store.get('moq', false)) explicarMoq(); }, 900);
   document.body.dataset.mode = mode || (h === 'home' ? 'home' : S.mode);
   $('#view').innerHTML = html;
   chrome();
@@ -487,12 +511,14 @@ document.addEventListener('click', e => {
   if (a === 'ptype') { postType = b.dataset.v; return render(true); }
   if (a === 'quick') { const f = $('#chatForm'); return sendChat(f.dataset.id, b.dataset.txt); }
   if (a === 'replay') return startIntro();
+  if (a === 'moq') return explicarMoq(find(b.dataset.id));
+  if (a === 'moqok') return cerrarMoq();
   if (a === 'galgo') { const g = $('#gal .gal-pista'); g.scrollTo({ left: g.clientWidth * +b.dataset.i, behavior: 'smooth' }); return; }
   if (a === 'gocat') { const f = S.f[b.dataset.m]; f.cat = b.dataset.c; if (b.dataset.m === 'community') f.type = b.dataset.c === 'services' ? 'service' : 'item'; return go(b.dataset.m); }
   if (a === 'bud') return;
 });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); if (!$('#intro').classList.contains('gone')) endIntro('home'); $('#langMenu').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); cerrarMoq(); if (!$('#intro').classList.contains('gone')) endIntro('home'); $('#langMenu').classList.remove('open'); } });
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.f) { const f = S.f[S.mode]; f[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; return render(true); }
