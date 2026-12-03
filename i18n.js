@@ -9,7 +9,7 @@ PG.T = {
     cart: 'Cart', account: 'Account', signIn: 'Sign in', home: 'Home',
     skip: 'Skip intro', justBrowse: 'Just explore', meet: 'Meet Mondo & Pako', chooseGuide: 'Choose your guide to start',
     mondoHi: 'Hi! I’m Mondo. Let’s find great suppliers for your business.',
-    pakoHi: 'Hi! I’m Pako. Let’s shop, explore local finds and discover food near you.',
+    pakoHi: 'Hi! I’m Pako. Let’s shop, explore local finds and discover services near you.',
     goWholesale: 'Wholesale · B2B', goRetail: 'Retail · B2C', goCommunity: 'Community · C2C',
     mondoRole: 'Your guide for businesses', pakoRole: 'Your guide for shopping & community',
     heroTitle: 'International products, local friends.',
@@ -17,13 +17,13 @@ PG.T = {
     replay: 'Replay the intro',
     entryW: 'Bulk prices, minimum orders and quotes from verified suppliers.',
     entryR: 'Snacks, drinks, home, fashion and beauty from around the world.',
-    entryC: 'New and used items, local services and homemade food near you.',
+    entryC: 'New and used items and local services near you.',
     explore: 'Explore',
     howTitle: 'How Pangea works', how1: 'Pick your mode', how1t: 'Wholesale, Retail or Community. You can switch any time.', how2: 'Find what you need', how2t: 'Filter by origin, price, area or delivery.', how3: 'Buy, quote or chat', how3t: 'Checkout, request a quote or talk to the seller.',
     popular: 'Popular international foods', seeAll: 'See all',
-    trustTitle: 'Trust & Safety', trustText: 'Verified sellers, food sellers reviewed before they can post, and clear rules for returns and disputes.',
+    trustTitle: 'Trust & Safety', trustText: 'Verified businesses, food with clear ingredients and allergens, and clear rules for returns and disputes.',
     filters: 'Filters', category: 'Category', origin: 'Origin', price: 'Price', any: 'Any', all: 'All', maxPrice: 'Max price', freeShip: 'Free shipping', sort: 'Sort', sortPop: 'Most popular', sortLow: 'Price: low to high', sortHigh: 'Price: high to low', results: 'results', noResults: 'Nothing found. Try another filter.', clear: 'Clear filters',
-    type: 'Type', items: 'Items', services: 'Services', food: 'Food & Cooking', condition: 'Condition', new: 'NEW', used: 'USED', area: 'Area', km: 'km away',
+    type: 'Type', items: 'Items', services: 'Services', food: 'Food', condition: 'Condition', new: 'NEW', used: 'USED', area: 'Area', km: 'km away',
     from: 'from', moq: 'Min. order', perUnit: 'per', tiers: 'Volume prices', qty: 'Quantity', units: 'units', addCart: 'Add to cart', added: 'Added to cart', requestQuote: 'Request a quote', supplier: 'Supplier', verifiedBiz: 'Verified Business (demo)', verifiedSeller: 'Verified Seller (demo)', verifiedFood: 'Verified Food Seller (demo)', lead: 'Delivery', days: 'days', stock: 'In stock', reviews: 'reviews', unitPrice: 'Unit price', youSave: 'You save', belowMoq: 'Minimum order is',
     negotiable: 'Negotiable', fixed: 'Fixed price', contact: 'Chat with seller', askService: 'Ask about this service', orderFood: 'Request food order', available: 'Available', reserved: 'Reserved', sold: 'Sold', allergens: 'Allergens', portions: 'Portions', pickupDelivery: 'Pick-up / delivery', availableDays: 'Available days', reputation: 'Reputation',
     back: 'Back', favourite: 'Save', saved: 'Saved',
@@ -35,8 +35,8 @@ PG.T = {
     st_frequested: 'Order requested', st_accepted: 'Accepted', st_fprep: 'Preparing', st_ready: 'Ready for pick-up', st_completed: 'Completed', st_booked: 'Booked',
     quoteTitle: 'Request a quote', targetPrice: 'Target unit price (optional)', deliveryCity: 'Delivery city', notes: 'Notes for the supplier', sendQuote: 'Send request', quoteSent: 'Quote requested. The supplier usually answers in minutes (demo).', quotedPrice: 'Quoted unit price', confirmQuote: 'Confirm quote',
     chatTitle: 'Chat', typeMsg: 'Write a message…', send: 'Send', offer: 'Make an offer', isAvailable: 'Is it still available?', pickupWhen: 'When can I pick it up?',
-    foodTitle: 'Request food order', date: 'Date', pickup: 'Pick-up', delivery: 'Delivery', sendRequest: 'Send request', foodNote: 'Food sellers on Pangea must hold the permits required in Korea. In this demo, verification is illustrative.',
-    postTitle: 'Post on Community', postType: 'What are you posting?', title: 'Title', description: 'Description', publish: 'Publish', posted: 'Posted! Your listing is live in Community (demo).', foodPending: 'Food listings are reviewed before they go live. Status: pending review (demo).', postItem: 'Post an item',
+    date: 'Date', pickup: 'Pick-up', delivery: 'Delivery', sendRequest: 'Send request', foodNote: 'Food on Pangea is sold only by verified businesses in Wholesale and Retail, with ingredients, allergens and storage shown. Community does not allow food. In this demo, verification is illustrative.',
+    postTitle: 'Post on Community', postType: 'What are you posting?', title: 'Title', description: 'Description', publish: 'Publish', posted: 'Posted! Your listing is live in Community (demo).', postItem: 'Post an item', postService: 'Post a service', noFoodC2C: 'Food can’t be sold in Community. Food is sold only by verified businesses in Wholesale and Retail.',
     accTitle: 'My account', orders: 'Orders', quotes: 'Quotes', requests: 'Requests', listings: 'My listings', favourites: 'Favourites', payments: 'Payment methods', addCard: 'Add card', noneYet: 'Nothing here yet.', signOut: 'Sign out', default: 'Default', cardsNote: 'Only the brand and last 4 digits are shown. In a real site, cards are stored by a payment provider, never by Pangea.',
     signTitle: 'Sign in to continue', signText: 'You can browse without an account. To buy, chat, post or request quotes, sign in.', demoUser: 'Continue with demo account', email: 'Email', name: 'Name', bizAccount: 'Business account (B2B)', bizNote: 'Demo business account is pre-verified.',
     needBiz: 'Wholesale tools need a verified business account.', switchBiz: 'Use demo business account',
@@ -47,8 +47,9 @@ PG.T = {
     policyText: 'This page is reserved for the final policy text. It will be written and reviewed before Pangea launches.',
     aboutText: 'Pangea is a marketplace in South Korea that brings together wholesale buying between businesses, international products for shoppers, and a local community to buy, sell and offer services.',
     helpText: 'Have a question? Send us a message and the team will reply.', message: 'Message', sendMsg: 'Send message', msgSent: 'Thanks! In this demo the message is not sent anywhere.',
-    sellerText: 'Businesses, importers and local sellers can join Pangea. Businesses are verified with their registration number; food sellers show their permits before posting.',
-    faq1: 'Is this a real store?', faq1a: 'Not yet. This is a university demo: payments, verifications and sellers are simulated.', faq2: 'Can I buy wholesale as a person?', faq2a: 'Wholesale tools need a verified business account. As a person you can shop in Retail and Community.', faq3: 'How are food sellers checked?', faq3a: 'Before posting, food sellers must show the registrations and permits their activity needs in Korea. Listings are reviewed first.'
+    sellerText: 'Businesses, importers and local sellers can join Pangea. Businesses are verified with their registration number; food businesses also show their permits before listing.',
+    faq1: 'Is this a real store?', faq1a: 'Not yet. This is a university demo: payments, verifications and sellers are simulated.', faq2: 'Can I buy wholesale as a person?', faq2a: 'Wholesale tools need a verified business account. As a person you can shop in Retail and Community.', faq3: 'Can I sell food in Community?', faq3a: 'No. Food is sold only by verified businesses in Wholesale and Retail. They show the registrations and permits their activity needs in Korea, and every food product lists ingredients, allergens and storage.',
+    ingredients: 'Ingredients', storage: 'Storage', shelfLife: 'Best before', foodInfo: 'Food information', store: 'Store', viewStore: 'View profile', since: 'On Pangea since', area2: 'Location', listingsBy: 'Listings', productsBy: 'Products', rating: 'Rating', allAreas: 'All of Seoul', deliv: 'Pick-up / shipping', meet: 'Meet in person', ship: 'Shipping', online: 'Online', onsite: 'In person', availability: 'Availability', serviceMode: 'Online or in person', weekdays: 'Weekdays', weekends: 'Weekends', categoriesTitle: 'Categories', intlFoods: 'International Foods', intlFoodsText: 'Ingredients, snacks and drinks from around the world, from verified businesses. Every product shows ingredients, allergens and storage.', localServices: 'Local Services', localServicesText: 'Lessons, repairs, moving help and more from neighbours in Seoul.', payPolicy: 'Payments', prohibited: 'Prohibited listings', foodVerif: 'Food seller verification', prohibitedText: 'Not allowed in Community: food and drinks, medicines, weapons, animals, counterfeit goods and anything illegal in Korea. Food is sold only by verified businesses in Wholesale and Retail.', inStore: 'in this store', seeIn: 'See in'
   },
   ko: {
     slogan: '하나의 세계, 하나의 마켓.',
@@ -59,7 +60,7 @@ PG.T = {
     cart: '장바구니', account: '내 계정', signIn: '로그인', home: '홈',
     skip: '인트로 건너뛰기', justBrowse: '그냥 둘러보기', meet: '몬도와 파코를 만나보세요', chooseGuide: '가이드를 선택해 시작하세요',
     mondoHi: '안녕하세요! 저는 몬도예요. 비즈니스에 딱 맞는 공급업체를 찾아드릴게요.',
-    pakoHi: '안녕하세요! 저는 파코예요. 쇼핑하고, 동네 물건과 가까운 음식을 함께 찾아봐요.',
+    pakoHi: '안녕하세요! 저는 파코예요. 쇼핑하고, 동네 물건과 가까운 서비스를 함께 찾아봐요.',
     goWholesale: '도매 · B2B', goRetail: '소매 · B2C', goCommunity: '커뮤니티 · C2C',
     mondoRole: '비즈니스를 위한 가이드', pakoRole: '쇼핑과 커뮤니티 가이드',
     heroTitle: '세계의 상품, 가까운 이웃.',
@@ -67,13 +68,13 @@ PG.T = {
     replay: '인트로 다시 보기',
     entryW: '인증된 공급업체의 대량 가격, 최소 주문량, 견적 요청.',
     entryR: '세계 각국의 간식, 음료, 홈, 패션, 뷰티.',
-    entryC: '새 물건과 중고, 동네 서비스, 가까운 수제 음식.',
+    entryC: '가까운 곳의 새 물건과 중고, 동네 서비스.',
     explore: '둘러보기',
     howTitle: '판게아 이용 방법', how1: '모드 선택', how1t: '도매, 소매, 커뮤니티. 언제든 바꿀 수 있어요.', how2: '원하는 것 찾기', how2t: '원산지, 가격, 지역, 배송으로 필터링.', how3: '구매, 견적, 채팅', how3t: '결제하거나 견적을 요청하거나 판매자와 대화하세요.',
     popular: '인기 세계 식품', seeAll: '전체 보기',
-    trustTitle: '신뢰와 안전', trustText: '인증된 판매자, 게시 전 심사를 거치는 음식 판매자, 명확한 반품·분쟁 규정.',
+    trustTitle: '신뢰와 안전', trustText: '인증된 기업, 원재료와 알레르기 정보가 명확한 식품, 명확한 반품·분쟁 규정.',
     filters: '필터', category: '카테고리', origin: '원산지', price: '가격', any: '전체', all: '전체', maxPrice: '최대 가격', freeShip: '무료 배송', sort: '정렬', sortPop: '인기순', sortLow: '낮은 가격순', sortHigh: '높은 가격순', results: '개 결과', noResults: '결과가 없습니다. 다른 필터를 시도해 보세요.', clear: '필터 초기화',
-    type: '유형', items: '물건', services: '서비스', food: '음식 & 요리', condition: '상태', new: '새것', used: '중고', area: '지역', km: 'km 거리',
+    type: '유형', items: '물건', services: '서비스', food: '식품', condition: '상태', new: '새것', used: '중고', area: '지역', km: 'km 거리',
     from: '부터', moq: '최소 주문', perUnit: '/', tiers: '수량별 가격', qty: '수량', units: '개', addCart: '장바구니 담기', added: '장바구니에 담았어요', requestQuote: '견적 요청', supplier: '공급업체', verifiedBiz: '인증 비즈니스 (데모)', verifiedSeller: '인증 판매자 (데모)', verifiedFood: '인증 음식 판매자 (데모)', lead: '배송', days: '일', stock: '재고 있음', reviews: '리뷰', unitPrice: '단가', youSave: '절약', belowMoq: '최소 주문 수량은',
     negotiable: '가격 협상 가능', fixed: '정가', contact: '판매자와 채팅', askService: '서비스 문의', orderFood: '음식 주문 요청', available: '판매 중', reserved: '예약 중', sold: '판매 완료', allergens: '알레르기 정보', portions: '인분', pickupDelivery: '픽업 / 배달', availableDays: '가능한 요일', reputation: '매너 평가',
     back: '뒤로', favourite: '찜하기', saved: '찜함',
@@ -85,8 +86,8 @@ PG.T = {
     st_frequested: '주문 요청', st_accepted: '수락됨', st_fprep: '준비 중', st_ready: '픽업 준비 완료', st_completed: '완료', st_booked: '예약 확정',
     quoteTitle: '견적 요청', targetPrice: '희망 단가 (선택)', deliveryCity: '배송 도시', notes: '공급업체에 남길 메모', sendQuote: '요청 보내기', quoteSent: '견적을 요청했어요. 공급업체가 곧 답변합니다 (데모).', quotedPrice: '견적 단가', confirmQuote: '견적 확정',
     chatTitle: '채팅', typeMsg: '메시지 입력…', send: '보내기', offer: '가격 제안', isAvailable: '아직 구매 가능한가요?', pickupWhen: '언제 받을 수 있을까요?',
-    foodTitle: '음식 주문 요청', date: '날짜', pickup: '픽업', delivery: '배달', sendRequest: '요청 보내기', foodNote: '판게아의 음식 판매자는 한국에서 필요한 허가를 갖추어야 합니다. 이 데모에서 인증은 예시입니다.',
-    postTitle: '커뮤니티에 올리기', postType: '무엇을 올리나요?', title: '제목', description: '설명', publish: '게시하기', posted: '게시 완료! 커뮤니티에 올라갔어요 (데모).', foodPending: '음식 게시물은 게시 전에 심사를 받습니다. 상태: 심사 대기 중 (데모).', postItem: '물건 올리기',
+    date: '날짜', pickup: '픽업', delivery: '배달', sendRequest: '요청 보내기', foodNote: '판게아의 식품은 도매와 소매의 인증된 기업만 판매하며, 원재료·알레르기·보관 방법을 표시합니다. 커뮤니티에서는 음식을 판매할 수 없습니다. 이 데모에서 인증은 예시입니다.',
+    postTitle: '커뮤니티에 올리기', postType: '무엇을 올리나요?', title: '제목', description: '설명', publish: '게시하기', posted: '게시 완료! 커뮤니티에 올라갔어요 (데모).', postItem: '물건 올리기', postService: '서비스 올리기', noFoodC2C: '커뮤니티에서는 음식을 판매할 수 없습니다. 식품은 도매와 소매의 인증된 기업만 판매합니다.',
     accTitle: '내 계정', orders: '주문 내역', quotes: '견적', requests: '요청', listings: '내 게시물', favourites: '찜 목록', payments: '결제 수단', addCard: '카드 추가', noneYet: '아직 없습니다.', signOut: '로그아웃', default: '기본', cardsNote: '카드 브랜드와 마지막 4자리만 표시됩니다. 실제 서비스에서는 카드 정보를 결제 대행사가 보관하며 판게아는 저장하지 않습니다.',
     signTitle: '계속하려면 로그인하세요', signText: '계정 없이도 둘러볼 수 있어요. 구매, 채팅, 게시, 견적 요청은 로그인이 필요합니다.', demoUser: '데모 계정으로 계속', email: '이메일', name: '이름', bizAccount: '비즈니스 계정 (B2B)', bizNote: '데모 비즈니스 계정은 인증된 상태입니다.',
     needBiz: '도매 기능은 인증된 비즈니스 계정이 필요합니다.', switchBiz: '데모 비즈니스 계정 사용',
@@ -97,17 +98,20 @@ PG.T = {
     policyText: '이 페이지는 최종 정책 문구를 위해 준비되어 있습니다. 판게아 출시 전에 작성 및 검토됩니다.',
     aboutText: '판게아는 기업 간 도매 구매, 소비자를 위한 해외 상품, 그리고 동네에서 사고팔고 서비스를 제공하는 커뮤니티를 하나로 모은 한국의 마켓플레이스입니다.',
     helpText: '궁금한 점이 있나요? 메시지를 보내주시면 팀이 답변드립니다.', message: '메시지', sendMsg: '메시지 보내기', msgSent: '감사합니다! 이 데모에서는 메시지가 실제로 전송되지 않습니다.',
-    sellerText: '기업, 수입업체, 동네 판매자 모두 판게아에 참여할 수 있습니다. 기업은 사업자등록번호로 인증하고, 음식 판매자는 게시 전에 허가를 제출합니다.',
-    faq1: '실제 쇼핑몰인가요?', faq1a: '아직은 아닙니다. 대학 프로젝트 데모로, 결제·인증·판매자는 모두 모의입니다.', faq2: '개인도 도매로 살 수 있나요?', faq2a: '도매 기능은 인증된 비즈니스 계정이 필요합니다. 개인은 소매와 커뮤니티에서 쇼핑할 수 있어요.', faq3: '음식 판매자는 어떻게 확인하나요?', faq3a: '게시 전에 한국에서 필요한 등록과 허가를 제출해야 하며, 게시물은 먼저 심사를 받습니다.'
+    sellerText: '기업, 수입업체, 동네 판매자 모두 판게아에 참여할 수 있습니다. 기업은 사업자등록번호로 인증하고, 식품 기업은 등록 전에 허가도 제출합니다.',
+    faq1: '실제 쇼핑몰인가요?', faq1a: '아직은 아닙니다. 대학 프로젝트 데모로, 결제·인증·판매자는 모두 모의입니다.', faq2: '개인도 도매로 살 수 있나요?', faq2a: '도매 기능은 인증된 비즈니스 계정이 필요합니다. 개인은 소매와 커뮤니티에서 쇼핑할 수 있어요.', faq3: '커뮤니티에서 음식을 팔 수 있나요?', faq3a: '아니요. 식품은 도매와 소매의 인증된 기업만 판매합니다. 기업은 한국에서 필요한 등록과 허가를 제출하고, 모든 식품에 원재료·알레르기·보관 방법을 표시합니다.',
+    ingredients: '원재료', storage: '보관 방법', shelfLife: '소비기한', foodInfo: '식품 정보', store: '스토어', viewStore: '프로필 보기', since: '판게아 가입', area2: '위치', listingsBy: '게시물', productsBy: '상품', rating: '평점', allAreas: '서울 전체', deliv: '픽업 / 배송', meet: '직거래', ship: '택배', online: '온라인', onsite: '대면', availability: '가능한 요일', serviceMode: '온라인 또는 대면', weekdays: '평일', weekends: '주말', categoriesTitle: '카테고리', intlFoods: '세계 식품', intlFoodsText: '인증된 기업이 판매하는 세계의 식재료, 간식, 음료. 모든 상품에 원재료·알레르기·보관 방법을 표시합니다.', localServices: '동네 서비스', localServicesText: '서울 이웃이 제공하는 수업, 수리, 이사 도움 등.', payPolicy: '결제', prohibited: '판매 금지 품목', foodVerif: '식품 판매자 인증', prohibitedText: '커뮤니티 금지 품목: 음식과 음료, 의약품, 무기, 동물, 위조품, 한국에서 불법인 모든 것. 식품은 도매와 소매의 인증된 기업만 판매합니다.', inStore: '이 스토어의 상품', seeIn: '보기'
   }
 };
 
 PG.cats = {
-  food: ['International food & ingredients', '세계 식품 & 식재료'], supplies: ['Restaurant supplies', '레스토랑 용품'],
-  snacks: ['Snacks', '간식'], drinks: ['Drinks', '음료'], home: ['Home', '홈'], fashion: ['Fashion', '패션'], beauty: ['Beauty', '뷰티'],
+  food: ['International food & ingredients', '세계 식품 & 식재료'], snacks: ['Snacks & drinks', '간식 & 음료'], supplies: ['Restaurant supplies', '레스토랑 용품'],
+  home: ['Home', '홈'], fashion: ['Fashion', '패션'], beauty: ['Beauty', '뷰티'], accessories: ['Accessories', '액세서리'],
   electronics: ['Electronics', '전자기기'], furniture: ['Furniture', '가구'], books: ['Books', '도서'], hobbies: ['Hobbies', '취미'], baby: ['Baby & kids', '유아동'],
-  services: ['Local services', '동네 서비스'], meals: ['Prepared meals', '조리 음식'], desserts: ['Desserts & baking', '디저트 & 베이킹'], catering: ['Catering', '케이터링']
+  services: ['Local services', '동네 서비스']
 };
+/* Categories in the order the questionnaire lists them */
+PG.catOrder = { wholesale: ['food', 'snacks', 'supplies', 'home', 'fashion', 'beauty', 'accessories'], retail: ['food', 'snacks', 'supplies', 'home', 'fashion', 'beauty', 'accessories'], community: ['electronics', 'furniture', 'fashion', 'books', 'hobbies', 'baby', 'services'] };
 PG.dayNames = { Mon: ['Mon', '월'], Tue: ['Tue', '화'], Wed: ['Wed', '수'], Thu: ['Thu', '목'], Fri: ['Fri', '금'], Sat: ['Sat', '토'], Sun: ['Sun', '일'] };
 
 /* What the mini guide says, by place */
@@ -115,7 +119,7 @@ PG.buddyLines = {
   en: {
     wholesale: ['Tip: the more you order, the lower the unit price. Check the volume prices!', 'Need a special price? Try “Request a quote”.', 'All suppliers here show their minimum order.'],
     retail: ['Free-shipping items are marked in green.', 'Looking for snacks from home? Filter by origin!', 'I’m here if you need anything!'],
-    community: ['Chat with sellers before meeting them, and meet in public places.', 'Homemade food comes only from verified food sellers.', 'Want to sell something? Post it in one minute!'],
+    community: ['Chat with sellers before meeting them, and meet in public places.', 'Filter by area to find things near you.', 'Want to sell something? Post it in one minute!'],
     item: ['Tap Save to keep this for later.', 'Questions? You can chat with the seller.'],
     cart: ['Your items are waiting in the cart!'],
     home: ['I’m here if you need anything!']
@@ -123,7 +127,7 @@ PG.buddyLines = {
   ko: {
     wholesale: ['팁: 많이 주문할수록 단가가 내려가요. 수량별 가격을 확인하세요!', '특별 가격이 필요하면 “견적 요청”을 눌러보세요.', '모든 공급업체는 최소 주문 수량을 표시해요.'],
     retail: ['무료 배송 상품은 초록색으로 표시돼요.', '고향 간식을 찾나요? 원산지로 필터링해 보세요!', '필요하면 언제든 불러주세요!'],
-    community: ['만나기 전에 채팅하고, 공공장소에서 거래하세요.', '수제 음식은 인증된 음식 판매자만 올릴 수 있어요.', '팔 물건이 있나요? 1분이면 올릴 수 있어요!'],
+    community: ['만나기 전에 채팅하고, 공공장소에서 거래하세요.', '지역으로 필터링하면 가까운 물건을 찾을 수 있어요.', '팔 물건이 있나요? 1분이면 올릴 수 있어요!'],
     item: ['찜하기를 눌러 나중에 다시 볼 수 있어요.', '궁금한 점은 판매자와 채팅하세요.'],
     cart: ['장바구니에 상품이 기다리고 있어요!'],
     home: ['필요하면 언제든 불러주세요!']

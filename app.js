@@ -11,7 +11,7 @@ const S = {
   user: store.get('user', null), cards: store.get('cards', [{ id: 'k1', brand: 'Visa', last4: '4242', exp: '12/29', def: true }]),
   orders: store.get('orders', []), quotes: store.get('quotes', []), reqs: store.get('reqs', []), mine: store.get('mine', []), chats: store.get('chats', {}),
   introSeen: store.get('intro', false), q: '', accTab: 'orders', buddyOff: false,
-  f: { wholesale: { cat: '', origin: '', max: '', sort: 'pop' }, retail: { cat: '', origin: '', max: '', free: false, sort: 'pop' }, community: { type: '', cat: '', cond: '', max: '', sort: 'pop' } }
+  f: { wholesale: { cat: '', origin: '', max: '', sort: 'pop' }, retail: { cat: '', origin: '', max: '', free: false, sort: 'pop' }, community: { type: '', cat: '', cond: '', max: '', area: '', deliv: '', avail: '', sort: 'pop' } }
 };
 const save = (...ks) => ks.forEach(k => store.set(k, S[k]));
 const t = k => (PG.T[S.lang] && PG.T[S.lang][k]) ?? PG.T.en[k] ?? k;
@@ -33,6 +33,12 @@ const linePrice = l => { const p = find(l.id); if (!p) return 0; return p.kind =
 const art = (p) => PG.art(p.art[0], p.art[1], p.art[2]);
 const modeOf = p => (p.kind === 'b2b' ? 'wholesale' : p.kind === 'b2c' ? 'retail' : 'community');
 const guideFor = m => (m === 'wholesale' ? 'mondo' : 'pako');
+const slug = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const storeLink = name => `<a href="#store-${slug(name)}" style="color:var(--acc-d);font-weight:800">${esc(name)}</a>`;
+const WEEKEND = ['Sat', 'Sun'];
+const dayList = ds => (ds || []).map(d => PG.dayNames[d][S.lang === 'ko' ? 1 : 0]).join(', ');
+const delivList = l => (l || []).map(k => t(k)).join(' · ');
+const catsIn = (mode, list) => PG.catOrder[mode].filter(c => list.some(p => p.cat === c));
 
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
 function go(h) { if (location.hash.slice(1) === h) render(); else location.hash = h; }
@@ -87,8 +93,8 @@ function card(p) {
   } else {
     if (p.type === 'item') chips = `<span class="chip ${p.cond === 'new' ? 'ok' : 'dark'}">${t(p.cond)}</span>`;
     if (p.type === 'service') chips = `<span class="chip acc">${t('services')}</span>`;
-    if (p.type === 'food') chips = `<span class="chip ok">✓ ${t('verifiedFood')}</span>`;
     if (p.status === 'reserved') chips += `<span class="chip coral">${t('reserved')}</span>`;
+    if (p.status === 'sold') chips += `<span class="chip dark">${t('sold')}</span>`;
     if (p.mine) chips += `<span class="chip dark">★ ${S.lang === 'ko' ? '내 게시물' : 'Yours'}</span>`;
     meta = `${esc(p.area)}${p.km ? ' · ' + p.km + ' ' + t('km') : ''}`;
     price = `${p.per && L(p.per) === t('from') ? '<span class="small muted">' + t('from') + '</span> ' : ''}${won(p.price)}${p.per && L(p.per) !== t('from') ? '<span class="small muted"> ' + L(p.per) + '</span>' : ''}${p.nego ? ' <span class="small muted">· ' + t('negotiable') + '</span>' : ''}`;
@@ -113,7 +119,7 @@ V.home = () => {
     ${entry('wholesale', 'var(--teal)', 'mondo-pallet', 'entryW')}${entry('retail', 'var(--kraft)', 'pako-bags', 'entryR')}${entry('community', 'var(--coral)', 'pako-phone', 'entryC')}
   </div></section>
   <section class="wrap band"><h2>${t('howTitle')}</h2><div class="steps">${[1, 2, 3].map(i => `<div class="step"><b>${i}</b><h3>${t('how' + i)}</h3><p class="muted">${t('how' + i + 't')}</p></div>`).join('')}</div></section>
-  <section class="wrap"><div class="rowhead"><h2>${t('popular')}</h2><a class="btn ghost sm" href="#retail">${t('seeAll')}</a></div><div class="strip">${foods.map(card).join('')}</div></section>
+  <section class="wrap"><div class="rowhead"><h2>${t('popular')}</h2><a class="btn ghost sm" href="#foods">${t('seeAll')}</a></div><div class="strip">${foods.map(card).join('')}</div></section>
   <section class="wrap band"><div class="trust"><img src="${img('mondo-thumbs')}" alt=""><div><h2>${t('trustTitle')}</h2><p style="margin-top:8px">${t('trustText')}</p><a class="btn sm" style="margin-top:14px;background:#fff;color:var(--teal-d)" href="#safety">${t('safety')} →</a></div></div></section>`;
 };
 function entry(m, c, i, k) { return `<a class="entry" href="#${m}" style="--c:${c}"><span class="chip" style="color:${c}">${t(m + 'Tag')} · ${m === 'wholesale' ? 'Mondo' : 'Pako'}</span><h3>${t(m)}</h3><p>${t(k)}</p><span class="go">${t('explore')} →</span><img src="${img(i)}" alt=""></a>`; }
@@ -131,9 +137,12 @@ function catalog(mode) {
   const q = S.q.trim().toLowerCase();
   let list = src.filter(p => (!q || (p.en + ' ' + (p.ko || '') + ' ' + (p.seller || '') + ' ' + catName(p.cat)).toLowerCase().includes(q))
     && (!f.cat || p.cat === f.cat) && (!f.origin || p.origin === f.origin) && (!f.max || pr(p) <= +f.max) && (!f.free || p.free)
-    && (!f.type || p.type === f.type) && (!f.cond || p.cond === f.cond));
+    && (!f.type || p.type === f.type) && (!f.cond || p.cond === f.cond)
+    && (!f.area || p.gu === f.area || p.gu === 'all') && (!f.deliv || (p.deliv || []).includes(f.deliv))
+    && (!f.avail || (p.days || []).some(d => (f.avail === 'weekends') === WEEKEND.includes(d))));
   if (f.sort === 'low') list.sort((a, b) => pr(a) - pr(b)); else if (f.sort === 'high') list.sort((a, b) => pr(b) - pr(a));
-  const cats = [...new Set(src.filter(p => !f.type || p.type === f.type).map(p => p.cat))];
+  const cats = catsIn(mode, src.filter(p => !f.type || p.type === f.type));
+  const areas = [...new Set(src.map(p => p.gu).filter(g => g && g !== 'all'))].sort();
   const origins = [...new Set(src.map(p => p.origin).filter(Boolean))];
   const g = guideFor(mode);
   const hi = mode === 'wholesale' ? t('mondoHi') : t('pakoHi');
@@ -142,15 +151,18 @@ function catalog(mode) {
   return `<div class="wrap band" style="padding-top:20px">
     <div class="cat-head"><img src="${img(mode === 'wholesale' ? 'mondo-present' : mode === 'retail' ? 'pako-bags' : 'pako-phone')}" alt="${g === 'mondo' ? 'Mondo' : 'Pako'}">
       <div><span class="chip acc">${t(mode + 'Tag')}</span><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${t(mode)}</h1><div class="say">${hi}</div></div></div>
+    ${mode === 'community' ? `<p class="small" style="background:var(--tile);padding:10px 14px;border-radius:12px;margin:-6px 0 18px">ⓘ ${t('noFoodC2C')}</p>` : ''}
     <div class="layout">
       <aside class="filters" id="filters"><h3>${t('filters')} <button class="btn ghost sm" data-act="clearf">${t('clear')}</button></h3>
-        ${mode === 'community' ? `<label>${t('type')}</label><div class="pills">${pill('type', '', t('all'))}${pill('type', 'item', t('items'))}${pill('type', 'service', t('services'))}${pill('type', 'food', t('food'))}</div>` : ''}
+        ${mode === 'community' ? `<label>${t('type')}</label><div class="pills">${pill('type', '', t('all'))}${pill('type', 'item', t('items'))}${pill('type', 'service', t('services'))}</div>
+          <label for="farea">${t('area')}</label><select id="farea" data-f="area"><option value="">${t('allAreas')}</option>${areas.map(a => `<option value="${a}" ${f.area === a ? 'selected' : ''}>${a}</option>`).join('')}</select>` : ''}
         <label for="fcat">${t('category')}</label><select id="fcat" data-f="cat"><option value="">${t('all')}</option>${cats.map(c => `<option value="${c}" ${f.cat === c ? 'selected' : ''}>${catName(c)}</option>`).join('')}</select>
         ${mode !== 'community' ? `<label for="forig">${t('origin')}</label><select id="forig" data-f="origin"><option value="">${t('any')}</option>${origins.map(c => `<option value="${c}" ${f.origin === c ? 'selected' : ''}>${orig(c)}</option>`).join('')}</select>` : ''}
-        ${mode === 'community' && f.type !== 'service' && f.type !== 'food' ? `<label>${t('condition')}</label><div class="pills">${pill('cond', '', t('any'))}${pill('cond', 'new', t('new'))}${pill('cond', 'used', t('used'))}</div>` : ''}
+        ${mode === 'community' && f.type !== 'service' ? `<label>${t('condition')}</label><div class="pills">${pill('cond', '', t('any'))}${pill('cond', 'new', t('new'))}${pill('cond', 'used', t('used'))}</div><label>${t('deliv')}</label><div class="pills">${pill('deliv', '', t('any'))}${pill('deliv', 'meet', t('meet'))}${pill('deliv', 'ship', t('ship'))}</div>` : ''}
+        ${mode === 'community' && f.type === 'service' ? `<label>${t('availability')}</label><div class="pills">${pill('avail', '', t('any'))}${pill('avail', 'weekdays', t('weekdays'))}${pill('avail', 'weekends', t('weekends'))}</div>` : ''}
         <label for="fmax">${t('maxPrice')}</label><select id="fmax" data-f="max"><option value="">${t('any')}</option>${maxes.map(v => `<option value="${v}" ${+f.max === v ? 'selected' : ''}>≤ ${won(v)}</option>`).join('')}</select>
         ${mode === 'retail' ? `<label class="check"><input type="checkbox" data-f="free" ${f.free ? 'checked' : ''}> ${t('freeShip')}</label>` : ''}
-        ${mode === 'community' ? `<a class="btn block" style="margin-top:16px" href="#post">+ ${t('postItem')}</a>` : ''}
+        ${mode === 'community' ? `<a class="btn block" style="margin-top:16px" href="#post">+ ${t('postItem')}</a><a class="btn ghost block" style="margin-top:8px" href="#post-service">+ ${t('postService')}</a>` : ''}
       </aside>
       <section>
         <div class="toolbar"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn ghost sm ftoggle" data-act="ftoggle">☰ ${t('filters')}</button><b>${list.length} ${t('results')}</b>${S.q ? `<button class="chip dark" data-act="clearq" style="border:0">“${esc(S.q)}” ✕</button>` : ''}</div>
@@ -172,30 +184,30 @@ V.item = id => {
   if (p.kind === 'b2b') {
     const q = S.qty[p.id] || p.moq, up = tierPrice(p, q);
     right = `<span class="chip ok">✓ ${t('verifiedBiz')}</span><h1 style="font-size:clamp(26px,3.6vw,38px);margin:10px 0 6px">${esc(nm(p))}</h1>
-      <p class="muted">${t('supplier')}: <b>${esc(p.seller)}</b> · <span class="stars">★ ${p.rating}</span> (${p.reviews} ${t('reviews')})</p>
+      <p class="muted">${t('supplier')}: ${storeLink(p.seller)} · <span class="stars">★ ${p.rating}</span> (${p.reviews} ${t('reviews')})</p>
       <div class="panel" style="margin-top:14px"><div class="big-price">${won(up)} <span class="small muted">/ ${L(p.unit)}</span></div>
         <table class="tiers" style="margin-top:10px"><tr><th>${t('tiers')}</th><th>${t('unitPrice')}</th></tr>${p.tiers.map(([mn, v], i) => `<tr class="${up === v ? 'on' : ''}"><td>${mn}${p.tiers[i + 1] ? '–' + (p.tiers[i + 1][0] - 1) : '+'} ${un(p, 2)}</td><td>${won(v)}</td></tr>`).join('')}</table>
         <label>${t('qty')} (${t('moq')}: ${p.moq})</label><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="q-" data-id="${p.id}" aria-label="−">−</button><input id="qin" type="number" inputmode="numeric" min="${p.moq}" value="${q}" data-id="${p.id}"><button data-act="q+" data-id="${p.id}" aria-label="+">+</button></div>
         <div><b class="disp" style="font-size:22px">${won(up * q)}</b>${up < p.tiers[0][1] ? `<div class="small" style="color:var(--ok);font-weight:800">${t('youSave')} ${won((p.tiers[0][1] - up) * q)}</div>` : ''}</div></div>
         <div class="actions"><button class="btn" data-act="addb2b" data-id="${p.id}">${t('addCart')}</button><button class="btn ghost" data-act="quote" data-id="${p.id}">${t('requestQuote')}</button>${favBtn}</div></div>
       <div class="facts"><div><b>${t('origin')}</b>${orig(p.origin)}</div><div><b>${t('lead')}</b>${p.lead} ${t('days')}</div><div><b>${t('stock')}</b>${p.stock.toLocaleString()} ${un(p, 2)}</div><div><b>${t('moq')}</b>${p.moq} ${un(p, p.moq)}</div></div>
-      <p>${L(p.d)}</p>`;
+      <p>${L(p.d)}</p>${p.food ? `<div class="panel" style="margin-top:14px"><h3>${t('foodInfo')}</h3><div class="facts" style="margin-bottom:0"><div style="grid-column:1/-1"><b>${t('ingredients')}</b>${L(p.food.ing)}</div><div><b>${t('allergens')}</b>${L(p.food.al)}</div><div><b>${t('shelfLife')}</b>${L(p.food.shelf)}</div><div style="grid-column:1/-1"><b>${t('storage')}</b>${L(p.food.store)}</div></div></div>` : ''}`;
   } else if (p.kind === 'b2c') {
     const q = S.qty[p.id] || 1;
     right = `<span class="chip">${orig(p.origin)}</span> ${p.free ? `<span class="chip ok">${t('freeShip')}</span>` : ''}<h1 style="font-size:clamp(26px,3.6vw,38px);margin:10px 0 6px">${esc(nm(p))}</h1>
-      <p class="muted">${esc(p.seller)} · <span class="stars">★ ${p.rating}</span> (${p.reviews} ${t('reviews')})</p>
+      <p class="muted">${storeLink(p.seller)} · <span class="stars">★ ${p.rating}</span> (${p.reviews} ${t('reviews')})</p>
       <div class="panel" style="margin-top:14px"><div class="big-price">${won(p.price)}</div><p style="margin-top:8px">${L(p.d)}</p>
         <label>${t('qty')}</label><div class="qty"><button data-act="q-" data-id="${p.id}" aria-label="−">−</button><input id="qin" type="number" min="1" value="${q}" data-id="${p.id}"><button data-act="q+" data-id="${p.id}" aria-label="+">+</button></div>
-        <div class="actions"><button class="btn" data-act="addb2c" data-id="${p.id}">${t('addCart')}</button>${favBtn}</div></div>`;
+        <div class="actions"><button class="btn" data-act="addb2c" data-id="${p.id}">${t('addCart')}</button>${favBtn}</div></div>${p.food ? `<div class="panel" style="margin-top:14px"><h3>${t('foodInfo')}</h3><div class="facts" style="margin-bottom:0"><div style="grid-column:1/-1"><b>${t('ingredients')}</b>${L(p.food.ing)}</div><div><b>${t('allergens')}</b>${L(p.food.al)}</div><div><b>${t('shelfLife')}</b>${L(p.food.shelf)}</div><div style="grid-column:1/-1"><b>${t('storage')}</b>${L(p.food.store)}</div></div></div>` : ''}`;
   } else {
-    const isFood = p.type === 'food', isSvc = p.type === 'service';
-    right = `${p.type === 'item' ? `<span class="chip ${p.cond === 'new' ? 'ok' : 'dark'}">${t(p.cond)}</span>` : ''} ${isFood ? `<span class="chip ok">✓ ${t('verifiedFood')}</span>` : `<span class="chip acc">✓ ${t('verifiedSeller')}</span>`} <span class="chip ${p.status === 'available' ? 'ok' : 'coral'}">${t(p.status === 'pending' ? 'available' : p.status)}</span>
+    const isSvc = p.type === 'service', sold = p.status === 'sold';
+    right = `${p.type === 'item' ? `<span class="chip ${p.cond === 'new' ? 'ok' : 'dark'}">${t(p.cond)}</span>` : ''} <span class="chip acc">✓ ${t('verifiedSeller')}</span> <span class="chip ${p.status === 'available' ? 'ok' : 'coral'}">${t(p.status === 'pending' ? 'available' : p.status)}</span>
       <h1 style="font-size:clamp(26px,3.6vw,38px);margin:10px 0 6px">${esc(nm(p))}</h1>
-      <p class="muted">${esc(p.seller)}${p.rep ? ` · ${t('reputation')} <span class="stars">★ ${p.rep}</span>` : ''} · ${esc(p.area)}</p>
+      <p class="muted">${p.mine ? esc(p.seller) : storeLink(p.seller)}${p.rep ? ` · ${t('reputation')} <span class="stars">★ ${p.rep}</span>` : ''} · ${esc(p.area)}</p>
       <div class="panel" style="margin-top:14px"><div class="big-price">${p.per && L(p.per) === t('from') ? '<span class="small muted">' + t('from') + '</span> ' : ''}${won(p.price)}${p.per && L(p.per) !== t('from') ? ' <span class="small muted">' + L(p.per) + '</span>' : ''}</div>
         <p class="small muted" style="margin-top:4px">${p.nego ? t('negotiable') : t('fixed')}</p><p style="margin-top:10px">${esc(L(p.d))}</p>
-        ${isFood ? `<div class="facts"><div><b>${t('allergens')}</b>${L(p.allergens)}</div><div><b>${t('portions')}</b>${p.portions}</div><div><b>${t('pickupDelivery')}</b>${L(p.mode)}</div><div><b>${t('availableDays')}</b>${(p.dates || []).map(d => PG.dayNames[d][S.lang === 'ko' ? 1 : 0]).join(', ')}</div></div><p class="small muted">${t('foodNote')}</p>` : ''}
-        <div class="actions">${isFood ? `<a class="btn" href="#request-${p.id}">${t('orderFood')}</a><a class="btn ghost" href="#chat-${p.id}">${t('contact')}</a>` : isSvc ? `<a class="btn" href="#chat-${p.id}">${t('askService')}</a><a class="btn ghost" href="#request-${p.id}">${S.lang === 'ko' ? '예약하기' : 'Book'}</a>` : `<a class="btn" href="#chat-${p.id}">${t('contact')}</a>`}${favBtn}</div></div>`;
+        <div class="facts"><div><b>${t('area')}</b>${esc(p.area)}</div><div><b>${isSvc ? t('serviceMode') : t('deliv')}</b>${delivList(p.deliv) || '—'}</div>${isSvc ? `<div style="grid-column:1/-1"><b>${t('availableDays')}</b>${dayList(p.days) || '—'}</div>` : ''}</div>
+        <div class="actions">${sold ? `<span class="chip dark">${t('sold')}</span>` : isSvc ? `<a class="btn" href="#chat-${p.id}">${t('askService')}</a><a class="btn ghost" href="#request-${p.id}">${S.lang === 'ko' ? '예약하기' : 'Book'}</a>` : `<a class="btn" href="#chat-${p.id}">${t('contact')}</a>`}${favBtn}</div></div>`;
   }
   return `<div class="wrap">${crumbs}<div class="item"><div class="pic">${art(p)}</div><div>${right}</div></div></div>`;
 };
@@ -248,7 +260,7 @@ function readCard() {
 }
 
 /* ----- trackers (orders, quotes, requests) ----- */
-const STEPS = { order: ['st_placed', 'st_preparing', 'st_shipped', 'st_delivered'], quote: ['st_requested', 'st_quoted', 'st_confirmed'], food: ['st_frequested', 'st_accepted', 'st_fprep', 'st_ready', 'st_completed'], service: ['st_requested', 'st_booked', 'st_completed'] };
+const STEPS = { order: ['st_placed', 'st_preparing', 'st_shipped', 'st_delivered'], quote: ['st_requested', 'st_quoted', 'st_confirmed'], service: ['st_requested', 'st_booked', 'st_completed'] };
 const autoStep = (o, max) => Math.min(max, Math.floor((Date.now() - o.created) / 4500));
 function track(steps, at) { return `<ol class="track">${steps.map((s, i) => `<li class="${i <= at ? 'done' : ''}">${t(s)}</li>`).join('')}</ol>`; }
 V.order = id => {
@@ -273,7 +285,7 @@ V.quote = id => {
 V.req = id => {
   const p = find(id); if (!p) return V.home();
   if (!S.user) { setTimeout(() => needUser(() => go('request-' + id)), 50); return V.item(id); }
-  const food = p.type === 'food', d = new Date(Date.now() + 3 * 864e5), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const food = false, d = new Date(Date.now() + 3 * 864e5), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   return `<div class="wrap band"><nav class="crumbs"><a href="#item-${id}">← ${esc(nm(p))}</a></nav><div class="two"><form class="panel" id="reqForm" data-id="${id}"><h1 style="font-size:32px">${food ? t('foodTitle') : (S.lang === 'ko' ? '서비스 예약' : 'Book this service')}</h1><p class="muted" style="margin-top:6px">${esc(p.seller)}</p>
     <label for="rd">${t('date')}</label><input id="rd" type="date" value="${ds}" min="${ds}" required>
     ${food ? `<label for="rp">${t('portions')}</label><input id="rp" type="number" min="1" value="${p.portions}"><label>${t('pickupDelivery')}</label><div class="pills"><label class="check" style="margin:4px 12px 4px 0"><input type="radio" name="rm" value="pickup" checked> ${t('pickup')}</label><label class="check" style="margin:4px 0"><input type="radio" name="rm" value="delivery"> ${t('delivery')}</label></div>` : ''}
@@ -304,15 +316,18 @@ function sendChat(id, txt) {
 let postType = 'item';
 V.post = () => {
   if (!S.user) { setTimeout(() => needUser(() => go('post')), 50); return catalog('community'); }
-  const cats = { item: ['electronics', 'furniture', 'fashion', 'books', 'hobbies', 'baby'], service: ['services'], food: ['meals', 'desserts', 'catering'] }[postType];
-  const arts = { item: ['box', 'phone', 'sofa', 'book', 'bike', 'lamp', 'shirt', 'guitar'], service: ['chat', 'tools', 'truck', 'book'], food: ['dish', 'cake', 'container', 'jar'] }[postType];
+  const cats = { item: ['electronics', 'furniture', 'fashion', 'books', 'hobbies', 'baby'], service: ['services'] }[postType];
+  const arts = { item: ['box', 'phone', 'sofa', 'book', 'bike', 'lamp', 'shirt', 'guitar'], service: ['chat', 'tools', 'truck', 'book'] }[postType];
+  const GUS = ['Gangnam-gu', 'Jongno-gu', 'Mapo-gu', 'Seodaemun-gu', 'Seongdong-gu', 'Yongsan-gu'];
+  const cb = (name, v, label, on) => `<label class="check" style="margin:4px 12px 4px 0"><input type="checkbox" name="${name}" value="${v}" ${on ? 'checked' : ''}> ${label}</label>`;
   return `<div class="wrap band" style="max-width:820px"><nav class="crumbs"><a href="#community">← ${t('community')}</a></nav><form class="panel" id="postForm"><div style="display:flex;gap:14px;align-items:center"><img src="${img('pako-packing')}" alt="" style="width:90px"><h1 style="font-size:32px">${t('postTitle')}</h1></div>
-    <label>${t('postType')}</label><div class="pills">${['item', 'service', 'food'].map(k => `<button type="button" class="pill" data-act="ptype" data-v="${k}" aria-pressed="${postType === k}">${t(k === 'item' ? 'items' : k === 'service' ? 'services' : 'food')}</button>`).join('')}</div>
-    ${postType === 'food' ? `<p class="small" style="background:var(--tile);padding:10px 12px;border-radius:12px;margin-top:12px">ⓘ ${t('foodPending')}</p>` : ''}
+    <label>${t('postType')}</label><div class="pills">${['item', 'service'].map(k => `<button type="button" class="pill" data-act="ptype" data-v="${k}" aria-pressed="${postType === k}">${t(k === 'item' ? 'items' : 'services')}</button>`).join('')}</div>
+    <p class="small" style="background:var(--tile);padding:10px 12px;border-radius:12px;margin-top:12px">ⓘ ${t('noFoodC2C')}</p>
     <label for="pt">${t('title')}</label><input id="pt" required maxlength="70">
     <div class="grid2"><div><label for="pp">${t('price')} (₩)</label><input id="pp" type="number" min="0" step="1000" required></div><div><label for="pc">${t('category')}</label><select id="pc">${cats.map(c => `<option value="${c}">${catName(c)}</option>`).join('')}</select></div></div>
     ${postType === 'item' ? `<label>${t('condition')}</label><div class="pills"><label class="check" style="margin:4px 12px 4px 0"><input type="radio" name="pcond" value="used" checked> ${t('used')}</label><label class="check" style="margin:4px 0"><input type="radio" name="pcond" value="new"> ${t('new')}</label></div>` : ''}
-    <label for="pa">${t('area')}</label><input id="pa" value="Mapo-gu" required>
+    <label for="pa">${t('area')}</label><select id="pa">${GUS.map(g => `<option ${g === 'Mapo-gu' ? 'selected' : ''}>${g}</option>`).join('')}</select>
+    ${postType === 'item' ? `<label>${t('deliv')}</label><div class="pills">${cb('pdel', 'meet', t('meet'), true)}${cb('pdel', 'ship', t('ship'), false)}</div>` : `<label>${t('deliv')}</label><div class="pills">${cb('pdel', 'onsite', t('onsite'), true)}${cb('pdel', 'online', t('online'), false)}</div><label>${t('availableDays')}</label><div class="pills">${Object.keys(PG.dayNames).map(d => cb('pday', d, PG.dayNames[d][S.lang === 'ko' ? 1 : 0], WEEKEND.includes(d))).join('')}</div>`}
     <label for="pd">${t('description')}</label><textarea id="pd"></textarea>
     <label class="check"><input type="checkbox" id="pn"> ${t('negotiable')}</label>
     <label>${S.lang === 'ko' ? '대표 이미지' : 'Picture'}</label><div class="pills">${arts.map((a, i) => `<label style="margin:0;cursor:pointer"><input type="radio" name="part" value="${a}" ${i ? '' : 'checked'} style="position:absolute;opacity:0;width:1px"><span class="pick" style="display:grid;width:64px;height:64px;border-radius:14px;background:var(--tile);border:2px solid ${i ? 'var(--line)' : 'var(--acc)'}">${PG.art(a, '#d9993f', '#2e7d6b')}</span></label>`).join('')}</div>
@@ -327,13 +342,46 @@ V.account = () => {
   let body = '';
   if (S.accTab === 'orders') body = S.orders.length ? S.orders.slice().reverse().map(o => `<a class="rowcard" href="#order-${o.id}" style="text-decoration:none"><span><b>${t('orderNo')} ${o.id}</b><br><span class="small muted">${o.items.length} × · ${new Date(o.created).toLocaleDateString()}</span></span><span class="chip acc">${t(STEPS.order[autoStep(o, 3)])}</span><b class="nowrap">${won(o.total)}</b></a>`).join('') : none;
   if (S.accTab === 'quotes') body = S.quotes.length ? S.quotes.slice().reverse().map(qq => { const p = find(qq.pid); const at = qq.confirmed ? 2 : autoStep(qq, 1); return `<div class="rowcard"><span><b>${esc(p ? nm(p) : '')}</b><br><span class="small muted">${qq.qty} ${p ? un(p, qq.qty) : ''} · ${esc(qq.city)}</span></span>${at >= 1 ? `<span>${t('quotedPrice')}: <b class="nowrap">${won(qq.price)}</b></span>` : ''}<span class="chip acc">${t(STEPS.quote[at])}</span>${at === 1 ? `<button class="btn sm" data-act="confirmq" data-id="${qq.id}">${t('confirmQuote')}</button>` : ''}</div>`; }).join('') : none;
-  if (S.accTab === 'requests') body = S.reqs.length ? S.reqs.slice().reverse().map(r => { const p = find(r.pid); const st = STEPS[r.kind]; const at = autoStep(r, st.length - 1); return `<div class="rowcard" style="display:block"><b>${esc(p ? nm(p) : '')}</b> <span class="small muted">· ${esc(r.date)}${r.portions ? ' · ' + r.portions + ' ' + t('portions') : ''}</span>${track(st, at)}</div>`; }).join('') : none;
+  if (S.accTab === 'requests') body = S.reqs.length ? S.reqs.slice().reverse().map(r => { const p = find(r.pid); const st = STEPS[r.kind] || STEPS.service; const at = autoStep(r, st.length - 1); return `<div class="rowcard" style="display:block"><b>${esc(p ? nm(p) : '')}</b> <span class="small muted">· ${esc(r.date)}${r.portions ? ' · ' + r.portions + ' ' + t('portions') : ''}</span>${track(st, at)}</div>`; }).join('') : none;
   if (S.accTab === 'listings') body = S.mine.length ? S.mine.map(p => `<div class="rowcard"><span><b>${esc(p.en)}</b><br><span class="small muted">${catName(p.cat)} · ${won(p.price)}</span></span><span class="chip ${p.status === 'pending' ? 'coral' : 'ok'}">${p.status === 'pending' ? (S.lang === 'ko' ? '심사 대기 (데모)' : 'Pending review (demo)') : t('available')}</span>${p.status !== 'pending' ? `<a class="btn ghost sm" href="#item-${p.id}">→</a>` : ''}<button class="btn ghost sm" data-act="delmine" data-id="${p.id}">${t('remove')}</button></div>`).join('') + `<a class="btn" href="#post">+ ${t('postItem')}</a>` : none + `<div style="text-align:center"><a class="btn" href="#post">+ ${t('postItem')}</a></div>`;
   if (S.accTab === 'favourites') { const fs = S.favs.map(find).filter(Boolean); body = fs.length ? `<div class="grid">${fs.map(card).join('')}</div>` : none; }
   if (S.accTab === 'payments') body = `<p class="small muted" style="margin-bottom:12px">${t('cardsNote')}</p>${S.cards.map(c => `<div class="rowcard"><span style="display:flex;gap:10px;align-items:center">${ccIcon(c.brand)}<b>${c.brand} •••• ${c.last4}</b><span class="small muted">${c.exp}</span>${c.def ? `<span class="chip ok">${t('default')}</span>` : ''}</span><span>${c.def ? '' : `<button class="btn ghost sm" data-act="defcard" data-id="${c.id}">${t('default')}</button> `}<button class="btn ghost sm" data-act="rmcard" data-id="${c.id}">${t('remove')}</button></span></div>`).join('')}
     <form class="panel" id="cardForm" style="margin-top:12px;max-width:480px"><h3>${t('addCard')}</h3>${cardFields().replace(/<label class="check">.*?<\/label>/, '')}<button class="btn" style="margin-top:12px">${t('addCard')}</button></form>`;
   return `<div class="wrap band"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h1>${t('accTitle')}</h1><p class="muted">${esc(S.user.name)} · ${esc(S.user.email)} ${S.user.biz ? `<span class="chip ok">✓ ${t('verifiedBiz')}</span>` : ''}</p></div><button class="btn ghost sm" data-act="signout">${t('signOut')}</button></div>
     <div class="tabsbar">${tabs.map(k => `<button class="pill" data-act="acctab" data-v="${k}" aria-pressed="${S.accTab === k}">${t(k)}</button>`).join('')}</div>${body}</div>`;
+};
+
+/* ----- store / seller profile ----- */
+V.store = sl => {
+  const list = all().filter(p => slug(p.seller) === sl && p.status !== 'pending');
+  if (!list.length) return V.home();
+  const name = list[0].seller, biz = list.some(p => p.kind !== 'c2c'), info = PG.stores[name];
+  const rated = list.filter(p => p.rating || p.rep), avg = rated.length ? (rated.reduce((a, p) => a + (p.rating || p.rep), 0) / rated.length).toFixed(1) : null, nrev = list.reduce((a, p) => a + (p.reviews || 0), 0);
+  const where = info ? info.area : [...new Set(list.map(p => p.area))].join(' · ');
+  const chat = !biz && list.find(p => p.status !== 'sold');
+  return `<div class="wrap band"><div class="cat-head"><img src="${img(biz ? 'mondo-present' : 'pako-phone')}" alt="">
+    <div><span class="chip ok">✓ ${t(biz ? 'verifiedBiz' : 'verifiedSeller')}</span><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${esc(name)}</h1>
+      <p class="muted" style="margin-top:6px">${info ? L(info.kind) + ' · ' : ''}${t('area2')}: ${esc(where)}${info ? ' · ' + t('since') + ' ' + info.since : ''}</p>
+      ${avg ? `<p style="margin-top:6px"><span class="stars">★ ${avg}</span> <span class="small muted">${biz ? '(' + nrev + ' ' + t('reviews') + ')' : t('reputation')}</span></p>` : ''}
+      ${chat ? `<a class="btn sm" style="margin-top:10px" href="#chat-${chat.id}">${t('contact')}</a>` : ''}</div></div>
+    <h2>${t(biz ? 'productsBy' : 'listingsBy')} <span class="muted small">(${list.length})</span></h2><div class="grid" style="margin-top:14px">${list.map(card).join('')}</div></div>`;
+};
+V.foods = () => {
+  const isFood = p => p.food;
+  const w = PG.b2b.filter(isFood).map(p => ({ ...p, kind: 'b2b' })), rt = PG.b2c.filter(isFood).map(p => ({ ...p, kind: 'b2c' }));
+  return `<div class="wrap band"><div class="cat-head"><img src="${img('pako-bags')}" alt=""><div><h1 style="font-size:clamp(28px,4vw,40px)">${t('intlFoods')}</h1><div class="say">${t('intlFoodsText')}</div></div></div>
+    <div class="rowhead"><h2>${t('retail')} · B2C</h2><a class="btn ghost sm" href="#retail">${t('seeAll')}</a></div><div class="grid">${rt.map(card).join('')}</div>
+    <div class="rowhead" style="margin-top:28px"><h2>${t('wholesale')} · B2B</h2><a class="btn ghost sm" href="#wholesale">${t('seeAll')}</a></div><div class="grid">${w.map(card).join('')}</div>
+    <p class="small muted" style="margin-top:18px">${t('foodNote')}</p></div>`;
+};
+V.services = () => {
+  const l = [...S.mine.filter(p => p.type === 'service'), ...PG.c2c.filter(p => p.type === 'service')].map(p => ({ ...p, kind: 'c2c' }));
+  return `<div class="wrap band"><div class="cat-head"><img src="${img('pako-support')}" alt=""><div><h1 style="font-size:clamp(28px,4vw,40px)">${t('localServices')}</h1><div class="say">${t('localServicesText')}</div></div></div>
+    <div class="grid">${l.map(card).join('')}</div><div class="actions"><a class="btn" href="#post-service">+ ${t('postService')}</a></div></div>`;
+};
+V.categories = () => {
+  const block = (mode, src) => `<div class="panel" style="margin-top:16px"><h2>${t(mode)} <span class="small muted">${t(mode + 'Tag')}</span></h2><div class="pills" style="margin-top:12px">${catsIn(mode, src).map(c => `<button class="pill" data-act="gocat" data-m="${mode}" data-c="${c}">${catName(c)} <span class="muted">· ${src.filter(p => p.cat === c).length}</span></button>`).join('')}</div></div>`;
+  return `<div class="wrap band"><h1>${t('categoriesTitle')}</h1>${block('wholesale', PG.b2b)}${block('retail', PG.b2c)}${block('community', PG.c2c)}</div>`;
 };
 
 /* ----- info pages ----- */
@@ -343,26 +391,30 @@ V.how = () => page(t('howTitle'), 'pako-walk-box', `<div class="steps" style="gr
 V.seller = () => page(t('becomeSeller'), 'mondo-pallet', `<p>${t('sellerText')}</p><div class="actions"><button class="btn" data-act="signin">${t('signIn')}</button><a class="btn ghost" href="#post">${t('postItem')}</a></div>`);
 V.faq = () => page(t('faqs'), 'pako-support', [1, 2, 3].map(i => `<details class="faq"><summary>${t('faq' + i)}</summary><p>${t('faq' + i + 'a')}</p></details>`).join(''));
 V.help = () => page(t('help'), 'pako-support', `<p>${t('helpText')}</p><form id="helpForm" class="panel" style="margin-top:14px"><label for="hn">${t('name')}</label><input id="hn" required><label for="he">${t('email')}</label><input id="he" type="email" required><label for="hm">${t('message')}</label><textarea id="hm" required></textarea><button class="btn" style="margin-top:12px">${t('sendMsg')}</button></form>`);
-V.safety = () => page(t('safety'), 'mondo-thumbs', `<p>${t('trustText')}</p><p>${t('foodNote')}</p><div class="actions">${['terms', 'rules', 'returns', 'food'].map(k => `<a class="btn ghost sm" href="#policy-${k}">${t(k === 'food' ? 'foodSafety' : k)}</a>`).join('')}</div>`);
-V.policy = k => page(t({ terms: 'terms', privacy: 'privacy', rules: 'rules', returns: 'returns', food: 'foodSafety' }[k] || 'terms'), 'mondo-sit', `<p>${t('policyText')}</p>`);
+const POL = { terms: 'terms', privacy: 'privacy', rules: 'rules', payments: 'payPolicy', returns: 'returns', food: 'foodSafety', prohibited: 'prohibited', foodverif: 'foodVerif' };
+V.safety = () => page(t('safety'), 'mondo-thumbs', `<p>${t('trustText')}</p><p>${t('foodNote')}</p><div class="actions">${Object.keys(POL).map(k => `<a class="btn ghost sm" href="#policy-${k}">${t(POL[k])}</a>`).join('')}</div>`);
+V.policy = k => page(t(POL[k] || 'terms'), 'mondo-sit', `${k === 'prohibited' ? `<p>${t('prohibitedText')}</p>` : ''}${k === 'food' || k === 'foodverif' ? `<p>${t('foodNote')}</p>` : ''}<p>${t('policyText')}</p>`);
 
 /* ================= router ================= */
 let liveTimer = null;
 function render(keepScroll) {
   const h = location.hash.slice(1) || 'home';
   let html, mode = null, ctx = 'home';
-  const m = h.match(/^(item|order|quote|chat|request|policy)-(.+)$/);
+  const m = h.match(/^(item|order|quote|chat|request|policy|store)-(.+)$/);
   if (['wholesale', 'retail', 'community'].includes(h)) { mode = h; ctx = h; html = V[h](); }
   else if (m) {
     const [, kind, id] = m;
     if (kind === 'item') { const p = find(id); if (p) { mode = modeOf(p); ctx = 'item'; } html = V.item(id); }
     else if (kind === 'order') html = V.order(id);
+    else if (kind === 'store') { const p = all().find(x => slug(x.seller) === id); if (p) mode = modeOf(p); html = V.store(id); }
     else if (kind === 'quote') { mode = 'wholesale'; html = V.quote(id); }
     else if (kind === 'chat') { mode = 'community'; html = V.chat(id); }
     else if (kind === 'request') { mode = 'community'; html = V.req(id); }
     else html = V.policy(id);
-  } else if (h === 'post') { mode = 'community'; html = V.post(); }
-  else if (V[h] && !['item', 'order', 'quote', 'chat', 'req', 'policy'].includes(h)) { html = V[h](); ctx = h === 'cart' ? 'cart' : 'home'; }
+  } else if (h === 'post' || h === 'post-service') { mode = 'community'; if (h === 'post-service') postType = 'service'; html = V.post(); }
+  else if (h === 'foods') { mode = 'retail'; html = V.foods(); }
+  else if (h === 'services') { mode = 'community'; html = V.services(); }
+  else if (V[h] && !['item', 'order', 'quote', 'chat', 'req', 'policy', 'store'].includes(h)) { html = V[h](); ctx = h === 'cart' ? 'cart' : 'home'; }
   else html = V.home();
   if (mode) { S.mode = mode; save('mode'); }
   document.body.dataset.mode = mode || (h === 'home' ? 'home' : S.mode);
@@ -382,7 +434,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, id = b.dataset.id;
   if (a === 'fav') { e.preventDefault(); e.stopPropagation(); S.favs = S.favs.includes(id) ? S.favs.filter(x => x !== id) : [...S.favs, id]; save('favs'); render(true); return; }
   if (a === 'close') return closeModal();
-  if (a === 'filt') { const f = S.f[S.mode]; f[b.dataset.k] = b.dataset.v; if (b.dataset.k === 'type') { f.cat = ''; f.cond = ''; } return render(true); }
+  if (a === 'filt') { const f = S.f[S.mode]; f[b.dataset.k] = b.dataset.v; if (b.dataset.k === 'type') { f.cat = ''; f.cond = ''; f.deliv = ''; f.avail = ''; } return render(true); }
   if (a === 'clearf') { const f = S.f[S.mode]; Object.keys(f).forEach(k => f[k] = k === 'sort' ? 'pop' : k === 'free' ? false : ''); S.q = ''; $('#q').value = $('#q2').value = ''; return render(true); }
   if (a === 'clearq') { S.q = ''; $('#q').value = $('#q2').value = ''; return render(true); }
   if (a === 'ftoggle') return $('#filters').classList.toggle('open');
@@ -404,6 +456,7 @@ document.addEventListener('click', e => {
   if (a === 'ptype') { postType = b.dataset.v; return render(true); }
   if (a === 'quick') { const f = $('#chatForm'); return sendChat(f.dataset.id, b.dataset.txt); }
   if (a === 'replay') return startIntro();
+  if (a === 'gocat') { const f = S.f[b.dataset.m]; f.cat = b.dataset.c; if (b.dataset.m === 'community') f.type = b.dataset.c === 'services' ? 'service' : 'item'; return go(b.dataset.m); }
   if (a === 'bud') return;
 });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
@@ -450,16 +503,16 @@ document.addEventListener('submit', e => {
   }
   if (f.id === 'reqForm') {
     const p = find(f.dataset.id);
-    S.reqs.push({ id: 'R' + Date.now(), pid: p.id, kind: p.type === 'food' ? 'food' : 'service', date: $('#rd').value, portions: $('#rp') ? +$('#rp').value : 0, created: Date.now() });
+    S.reqs.push({ id: 'R' + Date.now(), pid: p.id, kind: 'service', date: $('#rd').value, portions: $('#rp') ? +$('#rp').value : 0, created: Date.now() });
     save('reqs'); S.accTab = 'requests'; go('account');
   }
   if (f.id === 'chatForm') { const i = $('#cmsg'); sendChat(f.dataset.id, i.value); }
   if (f.id === 'postForm') {
     const title = $('#pt').value.trim(), price = +$('#pp').value; if (!title || !price) return toast(S.lang === 'ko' ? '제목과 가격을 입력하세요.' : 'Add a title and a price.');
-    const p = { id: 'm' + Date.now(), mine: true, type: postType, cat: $('#pc').value, cond: postType === 'item' ? f.querySelector('[name=pcond]:checked').value : undefined, art: [f.querySelector('[name=part]:checked').value, '#d9993f', '#2e7d6b'], en: title, ko: title, area: $('#pa').value.trim() || 'Seoul', km: 0, price, nego: $('#pn').checked, seller: S.user.name, rep: 0, status: postType === 'food' ? 'pending' : 'available', d: { en: $('#pd').value.trim(), ko: $('#pd').value.trim() } };
-    if (postType === 'food') { p.verified = true; p.portions = 1; p.dates = []; p.allergens = { en: '—', ko: '—' }; p.mode = { en: 'Pick-up', ko: '픽업' }; }
-    S.mine.unshift(p); save('mine'); toast(postType === 'food' ? t('foodPending') : t('posted'));
-    if (postType === 'food') { S.accTab = 'listings'; go('account'); } else go('item-' + p.id);
+    const p = { id: 'm' + Date.now(), mine: true, type: postType, cat: $('#pc').value, cond: postType === 'item' ? f.querySelector('[name=pcond]:checked').value : undefined, art: [f.querySelector('[name=part]:checked').value, '#d9993f', '#2e7d6b'], en: title, ko: title, area: $('#pa').value, gu: $('#pa').value, deliv: [...f.querySelectorAll('[name=pdel]:checked')].map(x => x.value), km: 0, price, nego: $('#pn').checked, seller: S.user.name, rep: 0, status: 'available', d: { en: $('#pd').value.trim(), ko: $('#pd').value.trim() } };
+    if (postType === 'service') p.days = [...f.querySelectorAll('[name=pday]:checked')].map(x => x.value);
+    S.mine.unshift(p); save('mine'); toast(t('posted'));
+    go('item-' + p.id);
   }
   if (f.id === 'cardForm') { const c = readCard(); if (!c) return toast(t('invalidCard')); if (!S.cards.length) c.def = true; S.cards.push(c); save('cards'); toast('✓ ' + c.brand + ' •••• ' + c.last4); render(true); }
   if (f.id === 'helpForm') { f.reset(); toast(t('msgSent')); }
