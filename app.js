@@ -400,24 +400,28 @@ V.checkout = () => {
     <div class="panel"><h3>${t('shipTo')}</h3><div class="grid2"><div><label for="an">${t('fullName')}</label><input id="an" value="${esc(u.name)}" required></div><div><label for="ac">${t('city')}</label><input id="ac" value="Seoul" required></div></div>
       <label for="aa">${t('address')}</label><input id="aa" value="123 Demo-ro, Mapo-gu" required></div>
     <div class="panel" style="margin-top:16px"><h3>${t('payWith')}</h3>
-      ${S.cards.map((c, i) => `<label class="paycard"><input type="radio" name="pm" value="${c.id}" ${c.def || (!S.cards.some(x => x.def) && i === 0) ? 'checked' : ''}>${ccIcon(c.brand)}<span><b>${t('paySaved')}</b><br><span class="small muted">${c.brand} •••• ${c.last4} · ${c.exp}</span></span></label>`).join('')}
+      ${S.cards.map((c, i) => `<label class="paycard"><input type="radio" name="pm" value="${c.id}" ${c.def || (!S.cards.some(x => x.def) && i === 0) ? 'checked' : ''}>${ccIcon(c.brand)}<span><b>${t('paySaved')}</b><br><span class="small muted">${c.brand} •••• ${c.last4} · ${c.exp}${c.country ? ` · 🌐 ${esc(c.country)}` : ''}</span></span></label>`).join('')}
       <label class="paycard"><input type="radio" name="pm" value="kakaopay"><span class="cc kpcc">${KBUBBLE}pay</span><span><b>Kakao Pay</b><br><span class="small muted">${t('kpNote')}</span></span></label>
-      <label class="paycard"><input type="radio" name="pm" value="new" ${S.cards.length ? '' : 'checked'}><span class="cc" style="background:var(--mute)">+</span><b>${t('payNew')}</b></label>
+      <label class="paycard"><input type="radio" name="pm" value="new" ${S.cards.length ? '' : 'checked'}><span class="cc" style="background:var(--mute)">+</span><span><b>${t('payNew')}</b><br><span class="small muted">${t('payNewSub')}</span></span></label>
+      <label class="paycard"><input type="radio" name="pm" value="intl"><span class="cc" style="background:#2f4a8a">🌐</span><span><b>${t('payIntl')}</b><br><span class="small muted">${t('payIntlSub')}</span></span></label>
       <div id="newCard" ${S.cards.length ? 'hidden' : ''}>${cardFields()}</div></div></div>
     ${sumBox(`<button class="btn block" style="margin-top:14px">${t('placeOrder')}</button><p class="small muted" style="margin-top:10px">${t('demoBar')}</p>`)}</form></div>`;
 };
-function ccIcon(b) { const c = { Visa: '#1a1f71', Mastercard: '#eb001b', Amex: '#2e77bb' }[b] || '#555'; return `<span class="cc" style="background:${c}">${b === 'Mastercard' ? 'MC' : b.toUpperCase()}</span>`; }
+function ccIcon(b) { const c = { Visa: '#1a1f71', Mastercard: '#eb001b', Amex: '#2e77bb', JCB: '#0b6b3a', UnionPay: '#c8102e' }[b] || '#555'; return `<span class="cc" style="background:${c}">${b === 'Mastercard' ? 'MC' : b.toUpperCase()}</span>`; }
+const PAISES = ['United States', 'Uruguay', 'Argentina', 'Brazil', 'Mexico', 'Spain', 'United Kingdom', 'France', 'Germany', 'Italy', 'Japan', 'China', 'Vietnam', 'Thailand', 'Philippines', 'Indonesia', 'India', 'Australia', 'Canada', 'Other'];
 function cardFields() { return `<p class="small" style="background:var(--tile);padding:10px 12px;border-radius:12px;margin-top:10px">ⓘ ${t('testCard')}</p>
   <label for="cn">${t('cardNumber')}</label><input id="cn" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242" maxlength="23">
   <div class="grid2"><div><label for="ce">${t('expiry')}</label><input id="ce" inputmode="numeric" placeholder="12/29" maxlength="5" autocomplete="off"></div><div><label for="cv">${t('cvc')}</label><input id="cv" inputmode="numeric" placeholder="123" maxlength="4" autocomplete="off"></div></div>
+  <div id="intlBox" hidden><label for="cctry">${t('cardCountry')}</label><select id="cctry">${PAISES.map(p => `<option>${p}</option>`).join('')}</select><p class="small muted" style="margin-top:6px">${t('intlNote')}</p></div>
   <label for="cnm">${t('nameOnCard')}</label><input id="cnm" autocomplete="off"><label class="check"><input type="checkbox" id="csave" checked> ${t('saveCard')}</label>`; }
 function readCard() {
   const n = ($('#cn')?.value || '').replace(/\D/g, ''), e = ($('#ce')?.value || '').trim(), v = ($('#cv')?.value || '').replace(/\D/g, '');
   let sum = 0; for (let i = 0; i < n.length; i++) { let d = +n[n.length - 1 - i]; if (i % 2) { d *= 2; if (d > 9) d -= 9; } sum += d; }
   const m = e.match(/^(\d{2})\/(\d{2})$/), now = new Date(), expOk = m && +m[1] >= 1 && +m[1] <= 12 && (2000 + +m[2] > now.getFullYear() || (2000 + +m[2] === now.getFullYear() && +m[1] >= now.getMonth() + 1));
   if (n.length < 13 || n.length > 19 || sum % 10 || !expOk || v.length < 3) return null;
-  const brand = /^4/.test(n) ? 'Visa' : /^5[1-5]|^2[2-7]/.test(n) ? 'Mastercard' : /^3[47]/.test(n) ? 'Amex' : 'Card';
-  return { id: 'k' + Date.now(), brand, last4: n.slice(-4), exp: e }; /* only brand + last 4 are kept, never the full number or CVC */
+  const brand = /^4/.test(n) ? 'Visa' : /^5[1-5]|^2[2-7]/.test(n) ? 'Mastercard' : /^3[47]/.test(n) ? 'Amex' : /^35/.test(n) ? 'JCB' : /^62/.test(n) ? 'UnionPay' : 'Card';
+  const intl = (document.querySelector('[name=pm]:checked') || {}).value === 'intl';
+  return { id: 'k' + Date.now(), brand, last4: n.slice(-4), exp: e, ...(intl ? { country: $('#cctry').value } : {}) }; /* only brand + last 4 are kept, never the full number or CVC */
 }
 
 /* ----- trackers (orders, quotes, requests) ----- */
@@ -669,7 +673,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.f) { const f = S.f[S.mode]; f[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; return render(true); }
-  if (el.name === 'pm') { const nc = $('#newCard'); if (nc) nc.hidden = el.value !== 'new'; }
+  if (el.name === 'pm') { const nc = $('#newCard'); if (nc) nc.hidden = !['new', 'intl'].includes(el.value); const ib = $('#intlBox'); if (ib) ib.hidden = el.value !== 'intl'; }
   if (el.id === 'qin') { const p = find(el.dataset.id), min = p.kind === 'b2b' ? p.moq : 1; S.qty[p.id] = Math.max(min, parseInt(el.value, 10) || min); if (p.kind === 'b2b' && (parseInt(el.value, 10) || 0) < p.moq) toast(`${t('belowMoq')} ${p.moq} ${un(p, p.moq)}`); render(true); }
   if (el.name === 'pdel' && $('#pShip')) $('#pShip').hidden = !$('[name=pdel][value=ship]').checked;
   if (el.name === 'pfree') $('#pfee').hidden = el.value !== '0';
@@ -698,7 +702,7 @@ document.addEventListener('submit', e => {
   if (f.id === 'payForm') {
     const pm = (f.querySelector('[name=pm]:checked') || {}).value; let pay;
     if (pm === 'kakaopay') return kakaoPay('pin');
-    if (pm === 'new') { const c = readCard(); if (!c) return toast(t('invalidCard')); if ($('#csave').checked) { S.cards.forEach(x => x.def = false); c.def = true; S.cards.push(c); save('cards'); } pay = `${c.brand} •••• ${c.last4}`; }
+    if (pm === 'new' || pm === 'intl') { const c = readCard(); if (!c) return toast(t('invalidCard')); if ($('#csave').checked) { S.cards.forEach(x => x.def = false); c.def = true; S.cards.push(c); save('cards'); } pay = `${c.brand} •••• ${c.last4}${c.country ? ' (' + c.country + ')' : ''}`; }
     else { const c = S.cards.find(x => x.id === pm); pay = `${c.brand} •••• ${c.last4}`; }
     go('order-' + crearPedido(pay));
   }
