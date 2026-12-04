@@ -298,7 +298,7 @@ V.item = id => {
   if (p.kind === 'b2b') {
     const q = S.qty[p.id] || p.moq, up = tierPrice(p, q);
     right = `<span class="chip ok">✓ ${t('verifiedBiz')}</span><h1 style="font-size:clamp(26px,3.6vw,38px);margin:10px 0 6px">${esc(nm(p))}</h1>
-      <p class="muted">${t('supplier')}: ${storeLink(p.seller)} · <span class="stars">★ ${p.rating}</span> (${p.reviews} ${t('reviews')})</p>
+      <p class="muted">${t('supplier')}: ${storeLink(p.seller)} · <button class="moq-q" style="padding:0;color:inherit;text-decoration:none" data-act="revgo" data-to="prevs"><span class="stars">★ ${p.rating}</span> <span style="text-decoration:underline">(${p.reviews} ${t('reviews')})</span></button></p>
       <div class="panel" style="margin-top:14px"><div class="big-price">${factor(p) < 1 ? `<span class="chip descuento" style="vertical-align:middle">−${promo().pct}%</span> ` : ''}${won(up)} <span class="small muted">/ ${L(p.unit)}</span></div>
         <table class="tiers" style="margin-top:10px"><tr><th>${t('tiers')}</th><th>${t('unitPrice')}</th></tr>${p.tiers.map(([mn, v], i) => `<tr class="${up === conOferta(p, v) ? 'on' : ''}"><td>${mn}${p.tiers[i + 1] ? '–' + (p.tiers[i + 1][0] - 1) : '+'} ${un(p, 2)}</td><td>${precioHTML(p, v)}</td></tr>`).join('')}</table>
         <label>${t('qty')} (${t('moq')}: ${p.moq}) <button type="button" class="moq-q" data-act="moq" data-id="${p.id}">ⓘ ${t('moqHelp')}</button></label><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="q-" data-id="${p.id}" aria-label="−">−</button><input id="qin" type="number" inputmode="numeric" min="${p.moq}" value="${q}" data-id="${p.id}"><button data-act="q+" data-id="${p.id}" aria-label="+">+</button></div>
@@ -310,7 +310,7 @@ V.item = id => {
   } else if (p.kind === 'b2c') {
     const q = S.qty[p.id] || 1;
     right = `<span class="chip">${orig(p.origin)}</span> ${factor(p) < 1 ? `<span class="chip descuento">−${promo().pct}%</span>` : ''} ${p.free || !envioDe(p.seller).fee ? `<span class="chip ok">${t('freeShip')}</span>` : ''}<h1 style="font-size:clamp(26px,3.6vw,38px);margin:10px 0 6px">${esc(nm(p))}</h1>
-      <p class="muted">${storeLink(p.seller)} · <span class="stars">★ ${p.rating}</span> (${p.reviews} ${t('reviews')})</p>
+      <p class="muted">${storeLink(p.seller)} · <button class="moq-q" style="padding:0;color:inherit;text-decoration:none" data-act="revgo" data-to="prevs"><span class="stars">★ ${p.rating}</span> <span style="text-decoration:underline">(${p.reviews} ${t('reviews')})</span></button></p>
       <div class="panel" style="margin-top:14px"><div class="big-price">${precioHTML(p, p.price)}</div>${envioHTML(p)}<p style="margin-top:8px">${L(p.d)}</p>
         <label>${t('qty')}</label><div class="qty"><button data-act="q-" data-id="${p.id}" aria-label="−">−</button><input id="qin" type="number" min="1" value="${q}" data-id="${p.id}"><button data-act="q+" data-id="${p.id}" aria-label="+">+</button></div>
         <div class="actions"><button class="btn" data-act="addb2c" data-id="${p.id}">${t('addCart')}</button>${favBtn}</div></div>${p.food ? `<div class="panel" style="margin-top:14px"><h3>${t('foodInfo')}</h3><div class="facts" style="margin-bottom:0"><div style="grid-column:1/-1"><b>${t('ingredients')}</b>${L(p.food.ing)}</div><div><b>${t('allergens')}</b>${L(p.food.al)}</div><div><b>${t('shelfLife')}</b>${L(p.food.shelf)}</div><div style="grid-column:1/-1"><b>${t('storage')}</b>${L(p.food.store)}</div></div></div>` : ''}`;
@@ -326,7 +326,12 @@ V.item = id => {
   }
   const fs2 = fotosDe(p);
   const pic = fs2.length ? `<div class="gal" id="gal"><div class="gal-pista">${fs2.map((x, i) => `<img src="${fotoUrl(x)}" alt="${esc(nm(p))} ${i + 1}" ${i ? 'loading="lazy"' : ''} ${x.ancho ? `width="${x.ancho}" height="${x.alto}"` : ''}>`).join('')}</div>${fs2.length > 1 ? `<div class="gal-mini">${fs2.map((x, i) => `<button data-act="galgo" data-i="${i}" aria-label="Foto ${i + 1}"><img src="${fotoUrl(x, true)}" alt=""></button>`).join('')}</div>` : ''}</div>` : `<div class="pic">${art(p)}</div>`;
-  return `<div class="wrap">${crumbs}<div class="item">${pic}<div>${right}</div></div></div>`;
+  const rvP = p.kind === 'c2c' ? resenasDe(p.seller) : resenasProd(p), rvT = resenasDe(p.seller), avgT = promedio(rvT);
+  const vende = p.mine ? '' : `<div class="vende">${t('soldBy')} ${storeLink(p.seller)}${rvT.length ? ` · <span class="stars">★ ${avgT.toFixed(1)}</span> ${t('storeRating')} (${rvT.length})` : ''} · <button class="moq-q" data-act="revstore" data-n="${esc(p.seller)}">${t('storeRevs')} →</button></div>`;
+  const bloque = p.mine ? '' : p.kind === 'c2c'
+    ? resenasHTML(p.seller, null, { lista: rvP, titulo: t('sellerRevs').replace('{name}', esc(p.seller)), id: 'prevs' })
+    : resenasHTML(p.seller, null, { lista: rvP, titulo: t('prodRevs'), id: 'prevs', prod: p.id, nota: p.reviews > rvP.length ? t('showing').replace('{a}', rvP.length).replace('{b}', p.reviews) : '' });
+  return `<div class="wrap">${crumbs}<div class="item">${pic}<div>${right}${vende}</div></div>${bloque}</div>`;
 };
 S.qty = {};
 
@@ -469,19 +474,22 @@ V.account = () => {
 const resenasDe = name => [...S.myRev.filter(x => x.store === name).map(x => ({ ...x, mia: true })), ...(PG.reviews[name] || [])].sort((x, y) => (x.date < y.date ? 1 : -1));
 const estrellas = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 const fecha = d => new Date(d + 'T12:00:00').toLocaleDateString(S.lang === 'ko' ? 'ko-KR' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-function resenasHTML(name, list) {
-  const rv = resenasDe(name), n = rv.length, avg = n ? rv.reduce((s, x) => s + x.stars, 0) / n : 0;
+/** Las reseñas de un producto (de cualquier tienda) y las mías */
+const resenasProd = p => [...S.myRev.filter(x => x.prod === p.id).map(x => ({ ...x, mia: true })), ...Object.values(PG.reviews).flat().filter(x => x.prod === p.id)].sort((x, y) => (x.date < y.date ? 1 : -1));
+const promedio = rv => (rv.length ? rv.reduce((s, x) => s + x.stars, 0) / rv.length : 0);
+function resenasHTML(name, list, o = {}) {
+  const rv = o.lista || resenasDe(name), n = rv.length, avg = n ? rv.reduce((s, x) => s + x.stars, 0) / n : 0;
   const barras = [5, 4, 3, 2, 1].map(k => { const c = rv.filter(x => x.stars === k).length; return `<div class="rv-bar"><span>${k}★</span><i><b style="width:${n ? (c / n) * 100 : 0}%"></b></i><span>${c}</span></div>`; }).join('');
-  return `<section id="revs" class="panel" style="margin-top:22px"><div class="rowhead" style="margin-bottom:8px"><h2>${t('revTitle')} <span class="muted small">(${n})</span></h2><button class="btn sm" data-act="revwrite" data-n="${esc(name)}">✎ ${t('revWrite')}</button></div>
+  return `<section id="${o.id || 'revs'}" class="panel" style="margin-top:22px"><div class="rowhead" style="margin-bottom:8px"><h2>${o.titulo || t('revTitle')} <span class="muted small">(${n})</span></h2><button class="btn sm" data-act="revwrite" data-n="${esc(name)}" data-p="${o.prod || ''}">✎ ${t('revWrite')}</button></div>${o.nota ? `<p class="small muted" style="margin:-4px 0 10px">${o.nota}</p>` : ''}
     ${n ? `<div class="rv-top"><div class="rv-avg"><b>${avg.toFixed(1)}</b><span class="stars">${estrellas(Math.round(avg))}</span><span class="small muted">${t('basedOn').replace('{n}', n)}</span></div><div class="rv-bars">${barras}</div></div>
     <div class="rv-list">${rv.map(x => { const p = x.prod && find(x.prod); return `<article class="rv"><div class="rv-h"><span class="gav">${esc(x.who[0])}</span><div><b>${esc(x.who)}</b>${x.mia ? ` <span class="chip acc">${t('revYours')}</span>` : ''}<br><span class="stars">${estrellas(x.stars)}</span> <span class="small muted">${fecha(x.date)}${x.verified ? ' · ✓ ' + t('revVerified') : ''}</span></div>${x.mia ? `<button class="btn ghost sm" data-act="revdel" data-id="${x.id}">${t('revDel')}</button>` : ''}</div>
-      ${p ? `<a class="small" href="#item-${p.id}" style="color:var(--acc-d);font-weight:700">${esc(nm(p))}</a>` : ''}<p>${esc(S.lang === 'ko' && x.ko ? x.ko : x.en)}</p></article>`; }).join('')}</div>` : `<p class="muted">${t('revNone')}</p>`}
+      ${p && !o.prod ? `<a class="small" href="#item-${p.id}" style="color:var(--acc-d);font-weight:700">${esc(nm(p))}</a>` : ''}<p>${esc(S.lang === 'ko' && x.ko ? x.ko : x.en)}</p></article>`; }).join('')}</div>` : `<p class="muted">${t('revNone')}</p>`}
     <p class="small muted" style="margin-top:10px">${t('revDemo')}</p></section>`;
 }
-function escribirResena(name) {
+function escribirResena(name, prodId) {
   const prods = all().filter(p => p.seller === name);
   openModal(`<h2>${t('revWrite')}</h2><p class="muted small" style="margin-top:4px">${esc(name)}</p><form id="revForm" data-n="${esc(name)}"><label>${t('revStars')}</label><div class="rv-stars">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-act="revstar" data-v="${v}" aria-pressed="${v <= 5}" aria-label="${v}">★</button>`).join('')}</div><input type="hidden" id="rvS" value="5">
-    ${prods.length ? `<label for="rvP">${t('revProduct')}</label><select id="rvP"><option value="">—</option>${prods.map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select>` : ''}
+    ${prods.length ? `<label for="rvP">${t('revProduct')}</label><select id="rvP"><option value="">—</option>${prods.map(p => `<option value="${p.id}" ${p.id === prodId ? 'selected' : ''}>${esc(nm(p))}</option>`).join('')}</select>` : ''}
     <label for="rvT">${t('revText')}</label><textarea id="rvT" maxlength="500" required></textarea><button class="btn block" style="margin-top:14px">${t('revSend')}</button></form>`);
 }
 
@@ -552,6 +560,7 @@ function render(keepScroll) {
   else if (V[h] && !['item', 'order', 'quote', 'chat', 'req', 'policy', 'store'].includes(h)) { html = V[h](); ctx = h === 'cart' ? 'cart' : 'home'; }
   else html = V.home();
   if (mode) { S.mode = mode; save('mode'); }
+  if (m && m[1] === 'store' && sessionStorage.getItem('verRevs')) { sessionStorage.removeItem('verRevs'); setTimeout(() => $('#revs')?.scrollIntoView({ behavior: 'smooth' }), 300); }
   if (m && m[1] === 'item' && !store.get('ship', false)) { const p = find(m[2]); if (p && p.kind === 'b2c' && (p.free || !envioDe(p.seller).fee)) setTimeout(() => { if (location.hash === '#item-' + p.id && !store.get('ship', false)) explicarEnvio(p); }, 900); }
   if (h === 'wholesale' && !store.get('moq', false) && $('#intro').classList.contains('gone')) setTimeout(() => { if (location.hash === '#wholesale' && !store.get('moq', false)) explicarMoq(); }, 900);
   document.body.dataset.mode = mode || (h === 'home' ? 'home' : S.mode);
@@ -599,9 +608,10 @@ document.addEventListener('click', e => {
   if (a === 'moq') return explicarMoq(find(b.dataset.id));
   if (a === 'shipx') return explicarEnvio(find(b.dataset.id));
   if (a === 'revstar') { $$('[data-act=revstar]').forEach((x, i) => x.setAttribute('aria-pressed', i < +b.dataset.v)); $('#rvS').value = b.dataset.v; return; }
-  if (a === 'revwrite') return needUser(() => escribirResena(b.dataset.n));
+  if (a === 'revwrite') return needUser(() => escribirResena(b.dataset.n, b.dataset.p));
+  if (a === 'revstore') { sessionStorage.setItem('verRevs', '1'); return go('store-' + slug(b.dataset.n)); }
   if (a === 'revdel') { S.myRev = S.myRev.filter(x => x.id !== b.dataset.id); save('myRev'); return render(true); }
-  if (a === 'revgo') { $('#revs')?.scrollIntoView({ behavior: 'smooth' }); return; }
+  if (a === 'revgo') { $('#' + (b.dataset.to || 'revs'))?.scrollIntoView({ behavior: 'smooth' }); return; }
   if (a === 'moqok') return cerrarMoq();
   if (a === 'galgo') { const g = $('#gal .gal-pista'); g.scrollTo({ left: g.clientWidth * +b.dataset.i, behavior: 'smooth' }); return; }
   if (a === 'gocat') { const f = S.f[b.dataset.m]; f.cat = b.dataset.c; if (b.dataset.m === 'community') f.type = b.dataset.c === 'services' ? 'service' : 'item'; return go(b.dataset.m); }
