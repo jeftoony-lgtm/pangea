@@ -243,6 +243,11 @@ details.faq{background:var(--card);border:1px solid var(--line);border-radius:14
 .mwrap .shadow{position:absolute;bottom:-6px;left:20%;right:20%;height:16px;border-radius:50%;background:rgba(23,48,46,.18);filter:blur(4px)}
 .guide.m .mwrap{transform:translateX(-120vw)}.guide.p .mwrap{transform:translateX(120vw)}
 .guide.in .mwrap{transform:none;transition:transform 1.2s cubic-bezier(.2,.8,.25,1)}
+/* al pasar el mouse (o con el teclado), la mascota salta y se agranda un poco: se nota que reacciona */
+.guide.ready:not(.go):not(.leave) .mwrap{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.guide.ready:not(.go):not(.leave) .mwrap:hover,.guide.ready:not(.go):not(.leave) .mwrap:focus-visible,.guide.ready:not(.go):not(.leave) .mwrap.hola{transform:translateY(-14px) scale(1.07)}
+.guide.ready:not(.go):not(.leave) .mwrap:hover .shadow,.guide.ready:not(.go):not(.leave) .mwrap.hola .shadow{transform:scale(.8);opacity:.6;transition:.3s}
+.guide.ready .mwrap{cursor:pointer}
 .guide .idle img{animation:breathe 3.2s ease-in-out infinite}
 @keyframes breathe{50%{scale:1.02 .98}}
 .swap{animation:squash .35s!important}

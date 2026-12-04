@@ -753,8 +753,9 @@ function startIntro() {
 function hoverGuide(which, on) {
   if (!$('#gM').classList.contains('ready') || $('.guide.go') || $('.guide.leave')) return;
   const im = which === 'm' ? $('#imgM') : $('#imgP'), b = which === 'm' ? $('#bM') : $('#bP'), o = which === 'm' ? $('#bP') : $('#bM');
-  if (on) { swapTo(im, which === 'm' ? 'mondo-thumbs' : 'pako-thumbs'); b.classList.add('on'); o.classList.remove('on'); }
-  else { swapTo(im, which === 'm' ? 'mondo-wave' : 'pako-wave'); b.classList.remove('on'); }
+  const w = im.closest('.mwrap');
+  if (on) { swapTo(im, which === 'm' ? 'mondo-thumbs' : 'pako-thumbs'); b.classList.add('on'); o.classList.remove('on'); w.classList.add('hola'); }
+  else { swapTo(im, which === 'm' ? 'mondo-wave' : 'pako-wave'); b.classList.remove('on'); w.classList.remove('hola'); }
 }
 ['m', 'p'].forEach(w => {
   const el = $('#mw' + w.toUpperCase());
