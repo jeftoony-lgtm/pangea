@@ -89,7 +89,8 @@ function go(h) { if (location.hash.slice(1) === h) render(); else location.hash 
 
 /* ================= modal & sign in ================= */
 function openModal(html) { $('#dialog').innerHTML = `<button class="ibtn x" data-act="close" aria-label="Close">✕</button>` + html; $('#modal').classList.add('open'); const f = $('#dialog input,#dialog button:not(.x)'); if (f) f.focus(); }
-function closeModal() { $('#modal').classList.remove('open'); }
+let kpPedido = null;
+function closeModal() { $('#modal').classList.remove('open'); if (kpPedido) { const id = kpPedido; kpPedido = null; go('order-' + id); } }
 let pending = null;
 function needUser(fn, biz) {
   if (S.user && (!biz || S.user.biz)) return fn();
@@ -99,6 +100,7 @@ function needUser(fn, biz) {
   }
   openModal(`<img src="${img(biz ? 'mondo-wave' : 'pako-wave')}" alt="" style="width:120px;display:block;margin:0 auto 8px"><h2>${t('signTitle')}</h2><p class="muted" style="margin:8px 0 6px">${t('signText')}</p>
     <button type="button" class="btn ghost block gbtn" data-act="google" data-biz="${biz ? 1 : ''}" style="margin-top:14px"><span class="gG" aria-hidden="true">G</span>${t('google')}</button>
+    <button type="button" class="btn block kbtn" data-act="kakao" data-biz="${biz ? 1 : ''}" style="margin-top:8px">${KBUBBLE}${t('kakao')}</button>
     <div class="or"><span>${t('or')}</span></div>
     <form id="signForm"><label for="sn">${t('name')}</label><input id="sn" value="Demo User" required><label for="se">${t('email')}</label><input id="se" type="email" value="demo@pangea.kr" required>
     <label class="check"><input type="checkbox" id="sb" ${biz ? 'checked' : ''}> ${t('bizAccount')}</label><p class="small muted">${t('bizNote')}</p>
@@ -106,7 +108,46 @@ function needUser(fn, biz) {
 }
 
 /** Simulación de "Continuar con Google": elegir una cuenta de prueba. No hay Google de verdad ni se pide clave */
-const CUENTAS_G = [{ name: 'Demo User', email: 'demo.user@gmail.com' }, { name: 'Mina Kim', email: 'mina.kim.demo@gmail.com' }, { name: 'Lucas Pereira', email: 'lucas.demo@gmail.com' }];
+const CUENTAS_G = [{ name: 'Demo User', email: 'demo.user@gmail.com' }, { name: 'Yurema Romero', email: 'yurema.romero.demo@gmail.com' }];
+const CUENTAS_K = [{ name: 'Demo User', email: 'demo.user@kakao.com' }, { name: 'Yurema Romero', email: 'yurema.romero.demo@kakao.com' }];
+/** Globito de diálogo negro (dibujado acá, no es el logo oficial) */
+const KBUBBLE = '<svg class="kb" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 1C5.9 1 1 4.9 1 9.6c0 3 2 5.7 5.1 7.2l-1.1 4 4.6-3c.8.1 1.6.2 2.4.2 6.1 0 11-3.9 11-8.6S18.1 1 12 1z" fill="#191919"/></svg>';
+/** Simulación de "Iniciar sesión con Kakao": elegir una cuenta de prueba y aceptar. No hay Kakao de verdad */
+function elegirKakao(biz) {
+  openModal(`<div class="khead">${KBUBBLE}<b>kakao</b></div><h2 style="margin-top:12px;text-align:center">${t('kakaoTitle')}</h2><p class="muted small" style="margin-top:4px;text-align:center">${t('kakaoSub')}</p>
+    <div style="margin-top:14px">${CUENTAS_K.map((c, i) => `<button class="gacc" data-act="kpick" data-i="${i}" data-biz="${biz ? 1 : ''}"><span class="gav kav">${esc(c.name[0])}</span><span><b>${esc(c.name)}</b><br><span class="small muted">${esc(c.email)}</span></span></button>`).join('')}
+    <button class="gacc" data-act="gother" data-biz="${biz ? 1 : ''}"><span class="gav" style="background:var(--tile);color:var(--ink)">+</span><b>${t('anotherAcc')}</b></button></div>
+    <p class="small muted" style="margin-top:12px">${t('kakaoShare')}</p>
+    <p class="small muted" style="margin-top:10px;background:var(--tile);padding:10px 12px;border-radius:12px">ⓘ ${t('kakaoDemo')}</p>`);
+}
+
+/** Simulación de Kakao Pay: PIN de 6 números → confirmar → pago hecho. No se cobra nada */
+let kpPin = '';
+const kpLogo = () => `<div class="kplogo">${KBUBBLE.replace('#191919', '#191919')}<b>pay</b></div>`;
+function kakaoPay(paso) {
+  const T = totals();
+  if (paso === 'pin') {
+    kpPin = '';
+    return openModal(`<div class="kp">${kpLogo()}<p class="small muted" style="margin-top:14px">${t('kpPin')}</p><div class="kpdots" aria-live="polite">${'<i></i>'.repeat(6)}</div>
+      <div class="kpkeys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-act="kpnum" data-n="${n}">${n}</button>`).join('')}<span></span><button type="button" data-act="kpnum" data-n="0">0</button><button type="button" data-act="kpdel" aria-label="Delete">⌫</button></div>
+      <p class="small muted" style="margin-top:12px">ⓘ ${t('kpDemo')}</p></div>`);
+  }
+  if (paso === 'confirm') {
+    return openModal(`<div class="kp">${kpLogo()}<div class="kprows"><div class="sum"><span>${t('kpMerchant')}</span><b>PANGEA</b></div><div class="sum"><span>${t('kpMethod')}</span><b>Kakao Pay</b></div></div>
+      <div class="kprows"><div class="sum"><span>${t('subtotal')}</span><b class="nowrap">${won(T.sub)}</b></div><div class="sum"><span>${t('shipping')}</span><b class="nowrap">${T.ship ? won(T.ship) : t('freeLabel')}</b></div></div>
+      <div class="sum tot"><span>${t('total')}</span><span class="nowrap">${won(T.total)}</span></div><button type="button" class="btn block kpbtn" data-act="kpok">${t('kpConfirm')}</button></div>`);
+  }
+  const o = S.orders.find(x => x.id === kpPedido);
+  openModal(`<div class="kp">${kpLogo()}<div class="kpok">✓</div><h2>${t('kpDone')}</h2><div class="kprows"><div class="sum"><span>${t('kpMerchant')}</span><b>PANGEA</b></div><div class="sum"><span>${t('kpMethod')}</span><b>Kakao Pay</b></div><div class="sum"><span>${t('orderNo')}</span><b>${o.id}</b></div></div>
+    <div class="sum tot"><span>${t('total')}</span><span class="nowrap">${won(o.total)}</span></div><button type="button" class="btn block kpbtn" data-act="close">${t('kpBack')}</button></div>`);
+}
+function pintarPin() { $$('.kpdots i').forEach((x, i) => x.classList.toggle('on', i < kpPin.length)); }
+/** Crea el pedido con lo que hay en el carrito y lo vacía */
+function crearPedido(pay) {
+  const T = totals(), id = 'PG' + String(Date.now()).slice(-6);
+  S.orders.push({ id, created: Date.now(), total: T.total, pay, items: S.cart.map(l => { const p = find(l.id); return { name: { en: p.en, ko: p.ko || p.en }, qty: l.qty, total: linePrice(l) }; }) });
+  S.cart = []; save('orders', 'cart'); return id;
+}
 function elegirGoogle(biz) {
   openModal(`<div style="text-align:center"><span class="gG big" aria-hidden="true">G</span><h2 style="margin-top:8px">${t('chooseAcc')}</h2><p class="muted small" style="margin-top:4px">${t('toContinue')} PANGEA</p></div>
     <div style="margin-top:14px">${CUENTAS_G.map((c, i) => `<button class="gacc" data-act="gpick" data-i="${i}" data-biz="${biz ? 1 : ''}"><span class="gav">${esc(c.name[0])}</span><span><b>${esc(c.name)}</b><br><span class="small muted">${esc(c.email)}</span></span></button>`).join('')}
@@ -360,6 +401,7 @@ V.checkout = () => {
       <label for="aa">${t('address')}</label><input id="aa" value="123 Demo-ro, Mapo-gu" required></div>
     <div class="panel" style="margin-top:16px"><h3>${t('payWith')}</h3>
       ${S.cards.map((c, i) => `<label class="paycard"><input type="radio" name="pm" value="${c.id}" ${c.def || (!S.cards.some(x => x.def) && i === 0) ? 'checked' : ''}>${ccIcon(c.brand)}<span><b>${t('paySaved')}</b><br><span class="small muted">${c.brand} •••• ${c.last4} · ${c.exp}</span></span></label>`).join('')}
+      <label class="paycard"><input type="radio" name="pm" value="kakaopay"><span class="cc kpcc">${KBUBBLE}pay</span><span><b>Kakao Pay</b><br><span class="small muted">${t('kpNote')}</span></span></label>
       <label class="paycard"><input type="radio" name="pm" value="new" ${S.cards.length ? '' : 'checked'}><span class="cc" style="background:var(--mute)">+</span><b>${t('payNew')}</b></label>
       <div id="newCard" ${S.cards.length ? 'hidden' : ''}>${cardFields()}</div></div></div>
     ${sumBox(`<button class="btn block" style="margin-top:14px">${t('placeOrder')}</button><p class="small muted" style="margin-top:10px">${t('demoBar')}</p>`)}</form></div>`;
@@ -466,7 +508,7 @@ V.account = () => {
   if (S.accTab === 'favourites') { const fs = S.favs.map(find).filter(Boolean); body = fs.length ? `<div class="grid">${fs.map(card).join('')}</div>` : none; }
   if (S.accTab === 'payments') body = `<p class="small muted" style="margin-bottom:12px">${t('cardsNote')}</p>${S.cards.map(c => `<div class="rowcard"><span style="display:flex;gap:10px;align-items:center">${ccIcon(c.brand)}<b>${c.brand} •••• ${c.last4}</b><span class="small muted">${c.exp}</span>${c.def ? `<span class="chip ok">${t('default')}</span>` : ''}</span><span>${c.def ? '' : `<button class="btn ghost sm" data-act="defcard" data-id="${c.id}">${t('default')}</button> `}<button class="btn ghost sm" data-act="rmcard" data-id="${c.id}">${t('remove')}</button></span></div>`).join('')}
     <form class="panel" id="cardForm" style="margin-top:12px;max-width:480px"><h3>${t('addCard')}</h3>${cardFields().replace(/<label class="check">.*?<\/label>/, '')}<button class="btn" style="margin-top:12px">${t('addCard')}</button></form>`;
-  return `<div class="wrap band"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h1>${t('accTitle')}</h1><p class="muted">${esc(S.user.name)} · ${esc(S.user.email)} ${S.user.google ? `<span class="chip"><span class="gG" aria-hidden="true">G</span> ${t('viaGoogle')}</span>` : ''} ${S.user.biz ? `<span class="chip ok">✓ ${t('verifiedBiz')}</span>` : ''}</p></div><button class="btn ghost sm" data-act="signout">${t('signOut')}</button></div>
+  return `<div class="wrap band"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h1>${t('accTitle')}</h1><p class="muted">${esc(S.user.name)} · ${esc(S.user.email)} ${S.user.google ? `<span class="chip"><span class="gG" aria-hidden="true">G</span> ${t('viaGoogle')}</span>` : ''}${S.user.kakao ? `<span class="chip">${KBUBBLE} ${t('viaKakao')}</span>` : ''} ${S.user.biz ? `<span class="chip ok">✓ ${t('verifiedBiz')}</span>` : ''}</p></div><button class="btn ghost sm" data-act="signout">${t('signOut')}</button></div>
     <div class="tabsbar">${tabs.map(k => `<button class="pill" data-act="acctab" data-v="${k}" aria-pressed="${S.accTab === k}">${t(k)}</button>`).join('')}</div>${body}</div>`;
 };
 
@@ -594,6 +636,11 @@ document.addEventListener('click', e => {
   if (a === 'signin') return needUser(() => render(true));
   if (a === 'signout') { S.user = null; save('user'); return go('home'); }
   if (a === 'google') return elegirGoogle(b.dataset.biz);
+  if (a === 'kakao') return elegirKakao(b.dataset.biz);
+  if (a === 'kpick') { const c = CUENTAS_K[+b.dataset.i]; S.user = { name: c.name, email: c.email, biz: Boolean(b.dataset.biz), kakao: true }; save('user'); closeModal(); toast(t('viaKakao') + ' ✓'); const fn = pending; pending = null; if (fn) fn(); else render(true); return; }
+  if (a === 'kpnum') { if (kpPin.length < 6) kpPin += b.dataset.n; pintarPin(); if (kpPin.length === 6) setTimeout(() => kakaoPay('confirm'), 350); return; }
+  if (a === 'kpdel') { kpPin = kpPin.slice(0, -1); pintarPin(); return; }
+  if (a === 'kpok') { if (!S.cart.length) return closeModal(); kpPedido = crearPedido('Kakao Pay'); return kakaoPay('done'); }
   if (a === 'gother') { const fn = pending; closeModal(); return needUser(fn || (() => render(true)), Boolean(b.dataset.biz)); }
   if (a === 'gpick') { const c = CUENTAS_G[+b.dataset.i]; S.user = { name: c.name, email: c.email, biz: Boolean(b.dataset.biz), google: true }; save('user'); closeModal(); toast(t('viaGoogle') + ' ✓'); const fn = pending; pending = null; if (fn) fn(); else render(true); return; }
   if (a === 'makebiz') { S.user.biz = true; save('user'); closeModal(); const fn = pending; pending = null; if (fn) fn(); else render(true); return; }
@@ -650,11 +697,10 @@ document.addEventListener('submit', e => {
   }
   if (f.id === 'payForm') {
     const pm = (f.querySelector('[name=pm]:checked') || {}).value; let pay;
+    if (pm === 'kakaopay') return kakaoPay('pin');
     if (pm === 'new') { const c = readCard(); if (!c) return toast(t('invalidCard')); if ($('#csave').checked) { S.cards.forEach(x => x.def = false); c.def = true; S.cards.push(c); save('cards'); } pay = `${c.brand} •••• ${c.last4}`; }
     else { const c = S.cards.find(x => x.id === pm); pay = `${c.brand} •••• ${c.last4}`; }
-    const T = totals(), id = 'PG' + String(Date.now()).slice(-6);
-    S.orders.push({ id, created: Date.now(), total: T.total, pay, items: S.cart.map(l => { const p = find(l.id); return { name: { en: p.en, ko: p.ko || p.en }, qty: l.qty, total: linePrice(l) }; }) });
-    S.cart = []; save('orders', 'cart'); go('order-' + id);
+    go('order-' + crearPedido(pay));
   }
   if (f.id === 'quoteForm') {
     const p = find(f.dataset.id), qty = Math.max(p.moq, +$('#qq').value || p.moq), target = +$('#qt').value || 0, base = tierPrice(p, qty);
