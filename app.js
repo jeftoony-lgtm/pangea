@@ -161,7 +161,7 @@ function card(p) {
 const V = {};
 V.home = () => {
   const foods = b2cAll().filter(p => ['snacks', 'food'].includes(p.cat)).map(p => ({ ...p, kind: 'b2c' }));
-  return `<section class="hero band"><div class="wrap hgrid">
+  return `<section class="hero band"><div class="hbg">${PG.bgMap({ dot: '#1e8077', line: '#e9644b', dotOp: .16, lineOp: .35, parcels: 5 })}${PG.skyline({ blink: false })}</div><div class="wrap hgrid">
     <div><span class="chip acc">${t('slogan')}</span><h1>${t('heroTitle')}</h1><p class="lead">${t('heroText')}</p>
       <div class="actions"><a class="btn" href="#retail">${t('explore')} ${t('retail')}</a><a class="btn ghost" href="#wholesale">${t('wholesale')} · B2B</a></div>
       <button class="btn ghost sm" data-act="replay" style="margin-top:14px">▶ ${t('replay')}</button></div>
@@ -202,7 +202,7 @@ function catalog(mode) {
   const pill = (key, val, label) => `<button class="pill" data-act="filt" data-k="${key}" data-v="${val}" aria-pressed="${f[key] === val}">${label}</button>`;
   const maxes = mode === 'wholesale' ? [50000, 100000, 200000] : mode === 'retail' ? [10000, 20000, 40000] : [30000, 100000, 300000];
   return `<div class="wrap band" style="padding-top:20px">
-    <div class="cat-head"><img src="${img(mode === 'wholesale' ? 'mondo-present' : mode === 'retail' ? 'pako-bags' : 'pako-phone')}" alt="${g === 'mondo' ? 'Mondo' : 'Pako'}">
+    <div class="cat-head">${PG.deco(mode)}<img src="${img(mode === 'wholesale' ? 'mondo-present' : mode === 'retail' ? 'pako-bags' : 'pako-phone')}" alt="${g === 'mondo' ? 'Mondo' : 'Pako'}">
       <div><span class="chip acc">${t(mode + 'Tag')}</span><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${t(mode)}</h1><div class="say">${hi}</div></div></div>
     ${mode === 'community' ? `<p class="small" style="background:var(--tile);padding:10px 14px;border-radius:12px;margin:-6px 0 18px">ⓘ ${t('noFoodC2C')}</p>` : ''}
     <div class="layout">
@@ -415,7 +415,7 @@ V.store = sl => {
   const where = info?.area || [...new Set(list.map(p => p.area).filter(Boolean))].join(' · ');
   const chat = !biz && list.find(p => p.status !== 'sold');
   const logo = PG.extra.tiendas[name];
-  return `<div class="wrap band"><div class="cat-head">${logo ? `<img src="${fotoUrl(logo, true)}" alt="${esc(name)}" style="border-radius:20px;animation:none;aspect-ratio:1;object-fit:cover">` : `<img src="${img(biz ? 'mondo-present' : 'pako-phone')}" alt="">`}
+  return `<div class="wrap band"><div class="cat-head">${PG.deco(biz ? 'wholesale' : 'community')}${logo ? `<img src="${fotoUrl(logo, true)}" alt="${esc(name)}" style="border-radius:20px;animation:none;aspect-ratio:1;object-fit:cover">` : `<img src="${img(biz ? 'mondo-present' : 'pako-phone')}" alt="">`}
     <div><span class="chip ok">✓ ${t(biz ? 'verifiedBiz' : 'verifiedSeller')}</span><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${esc(name)}</h1>
       <p class="muted" style="margin-top:6px">${info?.kind ? esc(L(info.kind)) + ' · ' : ''}${where ? t('area2') + ': ' + esc(where) : ''}${info?.since ? ' · ' + t('since') + ' ' + info.since : ''}</p>${info?.d ? `<p style="margin-top:8px;max-width:40em">${esc(L(info.d))}</p>` : ''}
       ${avg ? `<p style="margin-top:6px"><span class="stars">★ ${avg}</span> <span class="small muted">${biz ? '(' + nrev + ' ' + t('reviews') + ')' : t('reputation')}</span></p>` : ''}
@@ -425,14 +425,14 @@ V.store = sl => {
 V.foods = () => {
   const isFood = p => p.food;
   const w = b2bAll().filter(isFood).map(p => ({ ...p, kind: 'b2b' })), rt = b2cAll().filter(isFood).map(p => ({ ...p, kind: 'b2c' }));
-  return `<div class="wrap band"><div class="cat-head"><img src="${img('pako-bags')}" alt=""><div><h1 style="font-size:clamp(28px,4vw,40px)">${t('intlFoods')}</h1><div class="say">${t('intlFoodsText')}</div></div></div>
+  return `<div class="wrap band"><div class="cat-head">${PG.deco('retail')}<img src="${img('pako-bags')}" alt=""><div><h1 style="font-size:clamp(28px,4vw,40px)">${t('intlFoods')}</h1><div class="say">${t('intlFoodsText')}</div></div></div>
     <div class="rowhead"><h2>${t('retail')} · B2C</h2><a class="btn ghost sm" href="#retail">${t('seeAll')}</a></div><div class="grid">${rt.map(card).join('')}</div>
     <div class="rowhead" style="margin-top:28px"><h2>${t('wholesale')} · B2B</h2><a class="btn ghost sm" href="#wholesale">${t('seeAll')}</a></div><div class="grid">${w.map(card).join('')}</div>
     <p class="small muted" style="margin-top:18px">${t('foodNote')}</p></div>`;
 };
 V.services = () => {
   const l = [...S.mine.filter(p => p.type === 'service'), ...c2cAll().filter(p => p.type === 'service')].map(p => ({ ...p, kind: 'c2c' }));
-  return `<div class="wrap band"><div class="cat-head"><img src="${img('pako-support')}" alt=""><div><h1 style="font-size:clamp(28px,4vw,40px)">${t('localServices')}</h1><div class="say">${t('localServicesText')}</div></div></div>
+  return `<div class="wrap band"><div class="cat-head">${PG.deco('community')}<img src="${img('pako-support')}" alt=""><div><h1 style="font-size:clamp(28px,4vw,40px)">${t('localServices')}</h1><div class="say">${t('localServicesText')}</div></div></div>
     <div class="grid">${l.map(card).join('')}</div><div class="actions"><a class="btn" href="#post-service">+ ${t('postService')}</a></div></div>`;
 };
 V.categories = () => {
@@ -630,7 +630,7 @@ window.addEventListener('hashchange', () => { const h = location.hash.slice(1); 
 const intro = $('#intro');
 const swapTo = (el, pose) => { el.src = img(pose); el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); };
 function introText() {
-  $('#skipBtn').textContent = t('skip') + ' →'; $('#iTitle').textContent = t('meet'); $('#iSub').textContent = t('chooseGuide');
+  $('#skipBtn').textContent = t('skip') + ' →'; $('#iTitle').textContent = t('meetGuides'); $('#iSub').textContent = t('chooseGuide');
   $('#rM').textContent = t('mondoRole'); $('#rP').textContent = t('pakoRole');
   $('#cW').textContent = t('goWholesale'); $('#cR').textContent = t('goRetail'); $('#cC').textContent = t('goCommunity');
   $('#bM').textContent = t('mondoHi'); $('#bP').textContent = t('pakoHi'); $('#browseBtn').textContent = t('justBrowse');
@@ -639,6 +639,7 @@ let introTimers = [];
 function startIntro() {
   introTimers.forEach(clearTimeout); introTimers = [];
   introText(); bud.className = '';
+  if (!$('#ibg').innerHTML) $('#ibg').innerHTML = PG.bgMap({ parcels: 8 }) + PG.skyline();
   const gM = $('#gM'), gP = $('#gP'), iM = $('#imgM'), iP = $('#imgP');
   [gM, gP].forEach(g => g.className = 'guide ' + (g === gM ? 'm' : 'p'));
   $$('.mwrap').forEach(w => w.classList.remove('idle'));
@@ -649,7 +650,7 @@ function startIntro() {
   intro.classList.remove('gone'); intro.style.display = 'flex';
   const T = (fn, ms) => introTimers.push(setTimeout(fn, ms));
   T(() => { gM.classList.add('in'); gP.classList.add('in'); }, 80);
-  T(() => { iP.style.transform = ''; swapTo(iM, 'mondo-wave'); swapTo(iP, 'pako-wave'); $$('.mwrap').forEach(w => w.classList.add('idle')); $('#ipath').innerHTML = dots(40, 110, 200, -40, 360, 110, 12, 0); }, 1350);
+  T(() => { iP.style.transform = ''; swapTo(iM, 'mondo-wave'); swapTo(iP, 'pako-wave'); $$('.mwrap').forEach(w => w.classList.add('idle')); }, 1350);
   T(() => { gM.classList.add('ready'); gP.classList.add('ready'); $('#bM').classList.add('on'); }, 1700);
   T(() => { $('#bM').classList.remove('on'); $('#bP').classList.add('on'); }, 5000);
   T(() => { $('#bP').classList.remove('on'); }, 8600);
