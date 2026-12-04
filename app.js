@@ -572,7 +572,7 @@ function render(keepScroll) {
   if (h.startsWith('order-') || h === 'account') liveTimer = setInterval(() => { if (h === 'account' && !['orders', 'quotes', 'requests'].includes(S.accTab)) return; if ($('#modal').classList.contains('open')) return; const y = scrollY; $('#view').innerHTML = (h === 'account' ? V.account() : V.order(h.slice(6))); scrollTo(0, y); }, 1500);
   buddyContext(ctx);
 }
-window.addEventListener('hashchange', () => { closeModal(); render(); });
+window.addEventListener('hashchange', () => { closeModal(); if (!intro.classList.contains('gone') && !['', 'home'].includes(location.hash.slice(1))) { introTimers.forEach(clearTimeout); intro.classList.add('gone'); intro.style.display = 'none'; } render(); });
 
 /* ================= events ================= */
 document.addEventListener('click', e => {
@@ -804,7 +804,8 @@ window.PGX = { S, V, t, L, esc, won, img, render, go, toast, all, find, art, nm,
 
 /* ================= start ================= */
 introText();
-if (!S.introSeen && !location.hash) { startIntro(); render(); }
+/* la intro sale cada vez que alguien entra al link (no si el link va directo a un producto o sección) */
+if (['', 'home'].includes(location.hash.slice(1))) { startIntro(); render(); }
 else { intro.classList.add('gone'); intro.style.display = 'none'; render(); }
 cargarExtra();
 }
