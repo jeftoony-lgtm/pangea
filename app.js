@@ -168,7 +168,7 @@ function chrome() {
   $('#langCode').textContent = S.lang === 'ko' ? '한' : 'EN';
   $('#soon').textContent = t('langSoon');
   $$('#langMenu [data-lang]').forEach(b => b.setAttribute('aria-current', b.dataset.lang === S.lang));
-  $('#accLbl').textContent = S.user ? S.user.name.split(' ')[0] : t('signIn');
+  $('#accLbl').textContent = S.user ? t('accTitle') : t('signIn');
   const n = S.cart.length; // productos distintos (un pedido mayorista de 20 bolsas cuenta como 1)
   $('#cartN').hidden = !n; $('#cartN').textContent = n > 99 ? '99+' : n;
   $('#fcart').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11h10.8L21 7H7"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/></svg>${t('cart')}${n ? ' · ' + n : ''}`;
