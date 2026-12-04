@@ -1,8 +1,9 @@
 // =====================================================================
-//  PANGEA · Servidor del panel (solo para entrar, subir fotos y cargar productos)
+//  PANGEA · Servidor del panel (solo para entrar, subir fotos y editar productos y tiendas)
 //  No usa base de datos: los usuarios van en PANGEA_USUARIOS y todo lo que
 //  cargan queda en Cloudinary (las fotos y un archivo pangea/catalogo.json).
 //  La página pública lee ese archivo directo de Cloudinary: no depende de este servidor.
+//  Los mensajes de error van en inglés: el equipo que usa el panel habla inglés.
 //  Variables: CLOUDINARY_URL, PANGEA_USUARIOS, PANGEA_SECRETO, ORIGENES (opcional), PORT
 // =====================================================================
 
@@ -24,7 +25,7 @@ const USUARIOS = JSON.parse(process.env.PANGEA_USUARIOS || "[]");
 const ORIGENES = (process.env.ORIGENES || "https://jeftoony-lgtm.github.io,http://localhost:4190").split(",");
 const CARPETA = "pangea/";
 const FOTO = "c_limit,h_2000,q_auto:good,w_2000"; // la grande: hasta 2000 px, calidad buena
-const MINI = "c_fill,g_auto,h_600,q_auto,w_600,f_webp"; // la de las tarjetas
+const MINI = "c_limit,h_700,q_auto:good,w_700,f_webp"; // la de las tarjetas (sin recortar)
 
 /* ---------- CORS: solo la página de PANGEA ---------- */
 app.use((req, res, next) => {
@@ -44,26 +45,28 @@ export const hashClave = (clave, sal = randomUUID().slice(0, 16)) => sal + ":" +
 const claveOk = (clave, h) => { const [sal, x] = String(h).split(":"); return Boolean(sal && x) && igual(hashClave(clave, sal).split(":")[1], x); };
 const firmar = (o) => { const b = Buffer.from(JSON.stringify(o)).toString("base64url"); return b + "." + createHmac("sha256", SECRETO).update(b).digest("base64url"); };
 const leerSesion = (t) => { const [b, f] = String(t || "").split("."); if (!b || !f || !igual(f, createHmac("sha256", SECRETO).update(b).digest("base64url"))) return null; const o = JSON.parse(Buffer.from(b, "base64url").toString()); return o.exp > Date.now() ? o : null; };
-const intentos = new Map(); // freno a quien prueba claves
+const intentos = new Map(); // freno a quien prueba claves (solo cuentan los fallidos)
 app.post("/api/entrar", (req, res) => {
   const ip = req.headers["x-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress;
-  if ((intentos.get(ip) ?? 0) >= 10) throw fallo(429, "Demasiados intentos. Probá de nuevo en unos minutos.");
+  if ((intentos.get(ip) ?? 0) >= 10) throw fallo(429, "Too many attempts. Try again in a few minutes.");
   const u = USUARIOS.find((x) => x.u === String(req.body?.usuario ?? "").trim().toLowerCase());
-  if (!u || !claveOk(String(req.body?.clave ?? ""), u.h)) { // solo cuentan los intentos fallidos, y se olvidan a los 10 minutos
+  if (!u || !claveOk(String(req.body?.clave ?? ""), u.h)) {
     intentos.set(ip, (intentos.get(ip) ?? 0) + 1); setTimeout(() => intentos.set(ip, Math.max(0, (intentos.get(ip) ?? 1) - 1)), 10 * 60e3);
-    throw fallo(401, "Usuario o clave incorrectos.");
+    throw fallo(401, "Wrong username or password.");
   }
   res.json({ token: firmar({ u: u.u, exp: Date.now() + 30 * 864e5 }), yo: { u: u.u, n: u.n, admin: Boolean(u.admin) } });
 });
-const quien = (req) => { const s = leerSesion((req.headers.authorization || "").replace(/^Bearer /, "")); const u = s && USUARIOS.find((x) => x.u === s.u); if (!u) throw fallo(401, "Entrá de nuevo."); return u; };
+const quien = (req) => { const s = leerSesion((req.headers.authorization || "").replace(/^Bearer /, "")); const u = s && USUARIOS.find((x) => x.u === s.u); if (!u) throw fallo(401, "Please sign in again."); return u; };
 
-/* ---------- el catálogo: un JSON en Cloudinary ---------- */
-// { fotos: { idProducto: [foto] }, nuevos: [producto], tiendas: { nombre: foto } }  · foto = { id, v, ancho, alto, por, ts }
+/* ---------- el catálogo: un JSON en Cloudinary ----------
+   { fotos: { idProducto: [foto] }, nuevos: [producto], cambios: { idEjemplo: producto }, ocultos: [idEjemplo],
+     tiendas: { nombre: foto }, infoTiendas: { nombre: { kind, area, since, d } } }  · foto = { id, v, ancho, alto, por, ts } */
+const VACIO = () => ({ fotos: {}, nuevos: [], cambios: {}, ocultos: [], tiendas: {}, infoTiendas: {} });
 let catalogo = null, fila = Promise.resolve();
 async function cargar() {
   if (catalogo) return catalogo;
   const r = await fetch(`https://res.cloudinary.com/${nube.nombre}/raw/upload/${CARPETA}catalogo.json?t=${Date.now()}`);
-  catalogo = r.ok ? await r.json() : { fotos: {}, nuevos: [], tiendas: {} };
+  catalogo = { ...VACIO(), ...(r.ok ? await r.json() : {}) };
   return catalogo;
 }
 async function guardar(c) {
@@ -71,11 +74,12 @@ async function guardar(c) {
   const f = new FormData(); for (const k in p) f.append(k, p[k]); f.append("api_key", nube.clave); f.append("signature", firmaCld(p));
   f.append("file", new Blob([JSON.stringify(c)], { type: "application/json" }), "catalogo.json");
   const r = await fetch(`https://api.cloudinary.com/v1_1/${nube.nombre}/raw/upload`, { method: "POST", body: f }).then((x) => x.json()).catch(() => ({}));
-  if (!r.version) throw fallo(502, "No se pudo guardar. Probá de nuevo.");
+  if (!r.version) throw fallo(502, "Could not save. Please try again.");
   catalogo = c;
 }
 /** De a uno: dos cambios a la vez no se pisan */
-const cambiar = (fn) => (fila = fila.then(async () => { const c = structuredClone(await cargar()); const r = await fn(c); await guardar(c); return r; }, async () => { const c = structuredClone(await cargar()); const r = await fn(c); await guardar(c); return r; }));
+const paso = async (fn) => { const c = structuredClone(await cargar()); const r = await fn(c); await guardar(c); return r; };
+const cambiar = (fn) => (fila = fila.then(() => paso(fn), () => paso(fn)));
 
 app.get("/api/catalogo", async (req, res) => { quien(req); res.json(await cargar()); });
 
@@ -88,7 +92,7 @@ app.post("/api/permiso", (req, res) => {
 /** La respuesta de Cloudinary, comprobada con su firma */
 function laFoto(b, u) {
   const id = String(b?.public_id ?? ""), v = String(b?.version ?? ""), f = String(b?.signature ?? "");
-  if (!id.startsWith(CARPETA + "fotos/") || !/^[\w./-]+$/.test(id) || !/^\d{1,12}$/.test(v) || !igual(f.padEnd(40), sha1(`public_id=${id}&version=${v}${nube.secreto}`).padEnd(40))) throw fallo(400, "Esa foto no se pudo comprobar. Subila de nuevo.");
+  if (!id.startsWith(CARPETA + "fotos/") || !/^[\w./-]+$/.test(id) || !/^\d{1,12}$/.test(v) || !igual(f.padEnd(40), sha1(`public_id=${id}&version=${v}${nube.secreto}`).padEnd(40))) throw fallo(400, "That photo could not be verified. Please upload it again.");
   const n = (x) => (Number.isInteger(x) && x > 0 && x < 20000 ? x : null);
   return { id, v: Number(v), ancho: n(b.width), alto: n(b.height), por: u.u, ts: Date.now() };
 }
@@ -99,62 +103,104 @@ async function borrarRemota(id) {
 const idOk = (x) => /^[\w-]{1,40}$/.test(String(x ?? ""));
 const MAX_FOTOS = 8;
 
-// sumar foto a un producto
 app.post("/api/productos/:id/fotos", async (req, res) => {
-  const u = quien(req); if (!idOk(req.params.id)) throw fallo(400, "Producto no válido.");
+  const u = quien(req); if (!idOk(req.params.id)) throw fallo(400, "Invalid product.");
   const foto = laFoto(req.body, u);
-  res.status(201).json(await cambiar((c) => { const l = (c.fotos[req.params.id] ??= []); if (l.some((x) => x.id === foto.id)) return l; if (l.length >= MAX_FOTOS) throw fallo(409, `Cada producto tiene hasta ${MAX_FOTOS} fotos.`); l.push(foto); return l; }));
+  res.status(201).json(await cambiar((c) => { const l = (c.fotos[req.params.id] ??= []); if (l.some((x) => x.id === foto.id)) return l; if (l.length >= MAX_FOTOS) throw fallo(409, `Each product can have up to ${MAX_FOTOS} photos.`); l.push(foto); return l; }));
 });
 // ordenar (la primera es la principal) o sacar fotos
 app.put("/api/productos/:id/fotos", async (req, res) => {
-  quien(req); if (!idOk(req.params.id)) throw fallo(400, "Producto no válido.");
-  const orden = Array.isArray(req.body?.orden) ? req.body.orden.map(String) : null; if (!orden) throw fallo(400, "Falta el orden.");
+  quien(req); if (!idOk(req.params.id)) throw fallo(400, "Invalid product.");
+  const orden = Array.isArray(req.body?.orden) ? req.body.orden.map(String) : null; if (!orden) throw fallo(400, "Missing order.");
   let sacadas = [];
   const l = await cambiar((c) => { const antes = c.fotos[req.params.id] ?? []; const nueva = orden.map((id) => antes.find((x) => x.id === id)).filter(Boolean); sacadas = antes.filter((x) => !nueva.includes(x)); if (nueva.length) c.fotos[req.params.id] = nueva; else delete c.fotos[req.params.id]; return nueva; });
   await Promise.all(sacadas.map((x) => borrarRemota(x.id)));
   res.json(l);
 });
 
-/* ---------- productos nuevos ---------- */
+/* ---------- productos: nuevos y los de ejemplo (w1, r3, c8…) ---------- */
 const MODOS = { b2b: ["food", "snacks", "supplies", "home", "fashion", "beauty", "accessories"], b2c: ["food", "snacks", "supplies", "home", "fashion", "beauty", "accessories"], c2c: ["electronics", "furniture", "fashion", "books", "hobbies", "baby", "services"] };
-const txt = (v, max, nombre, opcional) => { const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : ""; if ((!s && !opcional) || s.length > max) throw fallo(400, `Revisá ${nombre}.`); return s; };
-const num = (v, min, max, nombre) => { const n = Number(v); if (!Number.isFinite(n) || n < min || n > max) throw fallo(400, `Revisá ${nombre}.`); return Math.round(n); };
+const DE_EJEMPLO = { w: "b2b", r: "b2c", c: "c2c" }; // los de ejemplo: w = Wholesale, r = Retail, c = Community
+const ejemplo = (id) => { const m = /^([wrc])\d{1,3}$/.exec(id); return m ? DE_EJEMPLO[m[1]] : null; };
+const txt = (v, max, nombre, opcional) => { const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : ""; if ((!s && !opcional) || s.length > max) throw fallo(400, `Check ${nombre}.`); return s; };
+const num = (v, min, max, nombre) => { const n = Number(v); if (v === "" || v === null || !Number.isFinite(n) || n < min || n > max) throw fallo(400, `Check ${nombre}.`); return Math.round(n); };
+const dos = (b, k, max, nombre, opcional) => ({ en: txt(b[k], max, nombre, opcional), ko: txt(b[k + "Ko"], max, nombre + " (Korean)", true) });
 function elProducto(b) {
-  const modo = b?.modo; if (!MODOS[modo]) throw fallo(400, "Elegí Wholesale, Retail o Community.");
-  const cat = b.cat; if (!MODOS[modo].includes(cat)) throw fallo(400, "Elegí una categoría.");
-  const p = { modo, cat, en: txt(b.en, 80, "el nombre en inglés"), ko: txt(b.ko, 80, "el nombre en coreano", true), seller: txt(b.seller, 50, "el vendedor"), d: { en: txt(b.den, 500, "la descripción", true), ko: txt(b.dko, 500, "la descripción en coreano", true) } };
-  if (modo === "b2b") { p.unit = { en: txt(b.unit, 20, "la unidad"), ko: txt(b.unitKo, 20, "la unidad en coreano", true) }; p.moq = num(b.moq, 1, 100000, "el mínimo"); p.price = num(b.price, 100, 100000000, "el precio"); p.origin = txt(b.origin, 2, "el origen", true).toUpperCase(); p.lead = txt(b.lead, 10, "la entrega", true) || "5–7"; p.stock = num(b.stock ?? 100, 0, 10000000, "el stock"); }
-  if (modo === "b2c") { p.price = num(b.price, 100, 100000000, "el precio"); p.origin = txt(b.origin, 2, "el origen", true).toUpperCase(); p.free = Boolean(b.free); }
-  if (modo === "c2c") { p.price = num(b.price, 0, 100000000, "el precio"); p.type = cat === "services" ? "service" : "item"; p.cond = p.type === "item" ? (b.cond === "new" ? "new" : "used") : undefined; p.area = txt(b.area, 40, "la zona"); p.gu = p.area; p.nego = Boolean(b.nego); p.deliv = (Array.isArray(b.deliv) ? b.deliv : []).filter((x) => ["meet", "ship", "online", "onsite"].includes(x)); p.days = p.type === "service" ? (Array.isArray(b.days) ? b.days : []).filter((x) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].includes(x)) : undefined; }
-  if (["food", "snacks"].includes(cat) && modo !== "c2c") p.food = { ing: { en: txt(b.ing, 300, "los ingredientes") }, al: { en: txt(b.al, 200, "los alérgenos") }, store: { en: txt(b.store, 200, "la conservación") }, shelf: { en: txt(b.shelf, 60, "el vencimiento") } };
+  const modo = b?.modo; if (!MODOS[modo]) throw fallo(400, "Choose Wholesale, Retail or Community.");
+  const cat = b.cat; if (!MODOS[modo].includes(cat)) throw fallo(400, "Choose a category.");
+  const p = { modo, cat, en: txt(b.en, 80, "the name"), ko: txt(b.ko, 80, "the Korean name", true), seller: txt(b.seller, 50, "the seller"), d: { en: txt(b.den, 500, "the description", true), ko: txt(b.dko, 500, "the Korean description", true) } };
+  if (modo === "b2b") {
+    p.unit = { en: txt(b.unit, 20, "the unit"), ko: txt(b.unitKo, 20, "the Korean unit", true) };
+    const filas = (Array.isArray(b.tiers) ? b.tiers : []).filter((t) => t && (t[0] !== "" || t[1] !== "")).map((t, i) => [num(t[0], 1, 1000000, `the quantity in price row ${i + 1}`), num(t[1], 100, 100000000, `the price in price row ${i + 1}`)]);
+    if (!filas.length || filas.length > 4) throw fallo(400, "Add 1 to 4 volume prices.");
+    if (filas.some((t, i) => i && (t[0] <= filas[i - 1][0] || t[1] > filas[i - 1][1]))) throw fallo(400, "Volume prices: each row needs a bigger quantity and the same or a lower price.");
+    p.tiers = filas; p.moq = filas[0][0]; p.price = filas[0][1];
+    p.origin = txt(b.origin, 2, "the origin", true).toUpperCase(); p.lead = txt(b.lead, 10, "the delivery time", true) || "5–7"; p.stock = num(b.stock === "" || b.stock === undefined ? 100 : b.stock, 0, 10000000, "the stock");
+  }
+  if (modo === "b2c") { p.price = num(b.price, 100, 100000000, "the price"); p.origin = txt(b.origin, 2, "the origin", true).toUpperCase(); p.free = Boolean(b.free); }
+  if (modo === "c2c") {
+    p.price = num(b.price, 0, 100000000, "the price"); p.type = cat === "services" ? "service" : "item"; p.cond = p.type === "item" ? (b.cond === "new" ? "new" : "used") : undefined;
+    p.area = txt(b.area, 40, "the area"); p.gu = b.gu === "all" ? "all" : txt(b.gu ?? b.area, 40, "the area"); p.nego = Boolean(b.nego);
+    p.status = ["available", "reserved", "sold"].includes(b.status) ? b.status : "available";
+    p.deliv = (Array.isArray(b.deliv) ? b.deliv : []).filter((x) => (p.type === "service" ? ["online", "onsite"] : ["meet", "ship"]).includes(x));
+    if (!p.deliv.length) throw fallo(400, p.type === "service" ? "Choose online and/or in person." : "Choose meet in person and/or shipping.");
+    if (p.type === "service") { p.days = (Array.isArray(b.days) ? b.days : []).filter((x) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].includes(x)); if (!p.days.length) throw fallo(400, "Choose the available days."); p.per = b.per ? { en: txt(b.per, 20, "the price unit", true) } : undefined; }
+  }
+  if (["food", "snacks"].includes(cat) && modo !== "c2c") p.food = { ing: dos(b, "ing", 300, "the ingredients"), al: dos(b, "al", 200, "the allergens"), store: dos(b, "store", 200, "the storage"), shelf: dos(b, "shelf", 60, "the best-before") };
   return p;
 }
 app.post("/api/productos", async (req, res) => {
   const u = quien(req), p = elProducto(req.body);
-  res.status(201).json(await cambiar((c) => { if (c.nuevos.length >= 200) throw fallo(409, "Ya hay 200 productos nuevos."); const n = { ...p, id: "n" + Date.now().toString(36), por: u.u, ts: Date.now() }; c.nuevos.push(n); return n; }));
+  res.status(201).json(await cambiar((c) => { if (c.nuevos.length >= 200) throw fallo(409, "There are already 200 new products."); const n = { ...p, id: "n" + Date.now().toString(36), por: u.u, ts: Date.now() }; c.nuevos.push(n); return n; }));
 });
+// editar: uno nuevo, o uno de ejemplo (queda guardado aparte y se puede volver al original)
 app.put("/api/productos/:id", async (req, res) => {
-  const u = quien(req), p = elProducto(req.body);
-  res.json(await cambiar((c) => { const i = c.nuevos.findIndex((x) => x.id === req.params.id); if (i < 0) throw fallo(404, "Ese producto no existe (los de ejemplo no se editan, solo sus fotos)."); c.nuevos[i] = { ...c.nuevos[i], ...p, editado: u.u }; return c.nuevos[i]; }));
+  const u = quien(req), id = req.params.id, p = elProducto(req.body);
+  res.json(await cambiar((c) => {
+    const i = c.nuevos.findIndex((x) => x.id === id);
+    if (i >= 0) { c.nuevos[i] = { ...p, id, por: c.nuevos[i].por, ts: c.nuevos[i].ts, editado: u.u }; return c.nuevos[i]; }
+    if (!ejemplo(id)) throw fallo(404, "That product does not exist.");
+    if (ejemplo(id) !== p.modo) throw fallo(400, "A product can’t change between Wholesale, Retail and Community.");
+    c.cambios[id] = { ...p, editado: u.u, ts: Date.now() }; return c.cambios[id];
+  }));
 });
+// borrar: uno nuevo se borra del todo; uno de ejemplo se oculta (se puede recuperar)
 app.delete("/api/productos/:id", async (req, res) => {
-  quien(req); let fotos = [];
-  await cambiar((c) => { const i = c.nuevos.findIndex((x) => x.id === req.params.id); if (i < 0) throw fallo(404, "Ese producto no existe."); c.nuevos.splice(i, 1); fotos = c.fotos[req.params.id] ?? []; delete c.fotos[req.params.id]; });
+  quien(req); const id = req.params.id; let fotos = [];
+  await cambiar((c) => {
+    const i = c.nuevos.findIndex((x) => x.id === id);
+    if (i >= 0) c.nuevos.splice(i, 1);
+    else if (ejemplo(id)) { if (!c.ocultos.includes(id)) c.ocultos.push(id); }
+    else throw fallo(404, "That product does not exist.");
+    fotos = c.fotos[id] ?? []; delete c.fotos[id];
+  });
   await Promise.all(fotos.map((x) => borrarRemota(x.id)));
   res.sendStatus(204);
 });
+// volver al original: deshace la edición o el borrado de uno de ejemplo
+app.post("/api/productos/:id/original", async (req, res) => {
+  quien(req); const id = req.params.id; if (!ejemplo(id)) throw fallo(404, "That product does not exist.");
+  await cambiar((c) => { delete c.cambios[id]; c.ocultos = c.ocultos.filter((x) => x !== id); });
+  res.sendStatus(204);
+});
 
-/* ---------- foto de cada tienda ---------- */
+/* ---------- tiendas: foto y datos ---------- */
+const nombreTienda = (req) => { const n = String(req.params.nombre ?? "").trim(); if (!n || n.length > 50) throw fallo(400, "Invalid store."); return n; };
 app.put("/api/tiendas/:nombre", async (req, res) => {
-  const u = quien(req), nombre = String(req.params.nombre).slice(0, 50); let vieja = null;
+  const u = quien(req), nombre = nombreTienda(req); let vieja = null;
   const foto = req.body?.public_id ? laFoto(req.body, u) : null;
   const r = await cambiar((c) => { vieja = c.tiendas[nombre] ?? null; if (foto) c.tiendas[nombre] = foto; else delete c.tiendas[nombre]; return c.tiendas[nombre] ?? null; });
   if (vieja && vieja.id !== foto?.id) await borrarRemota(vieja.id);
   res.json(r);
 });
+app.put("/api/tiendas/:nombre/datos", async (req, res) => {
+  const u = quien(req), nombre = nombreTienda(req), b = req.body ?? {};
+  const info = { kind: dos(b, "kind", 40, "the store type", true), area: txt(b.area, 60, "the location", true), since: b.since === "" || b.since === undefined ? null : num(b.since, 1900, 2100, "the year"), d: dos(b, "d", 500, "the description", true), editado: u.u };
+  res.json(await cambiar((c) => { c.infoTiendas[nombre] = info; return info; }));
+});
 
 app.get("/", (_req, res) => res.type("text").send("Servidor del panel de PANGEA. La página está en GitHub Pages."));
-app.use((err, _req, res, _next) => { if (!err.status) console.error(err); res.status(err.status || 500).json({ error: err.status ? err.message : "Algo falló. Probá de nuevo." }); });
+app.use((err, _req, res, _next) => { if (!err.status) console.error(err); res.status(err.status || 500).json({ error: err.status ? err.message : "Something went wrong. Please try again." }); });
 
 const PORT = process.env.PORT || 4191;
 if (process.argv[1]?.endsWith("index.js")) app.listen(PORT, () => console.log(`Panel de PANGEA en http://localhost:${PORT} · ${USUARIOS.length} usuarios`));

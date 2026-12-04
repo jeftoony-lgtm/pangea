@@ -27,18 +27,23 @@ const IMGS = ['pako-thumbs', 'pako-walk-box', 'pako-bags', 'pako-packing', 'pako
 IMGS.forEach(n => { const i = new Image(); i.src = img(n); });
 
 /* ---------- lo que se carga desde el panel ---------- */
-PG.extra = { fotos: {}, nuevos: [], tiendas: {} };
+const EXTRA0 = () => ({ fotos: {}, nuevos: [], cambios: {}, ocultos: [], tiendas: {}, infoTiendas: {} });
+PG.extra = EXTRA0();
 const NUBE = 'https://res.cloudinary.com/' + (PG.nube || '') + '/image/upload/';
 const fotoUrl = (x, chica) => NUBE + (chica ? 'c_limit,h_700,q_auto:good,w_700,f_webp/' : '') + 'v' + x.v + '/' + x.id + '.webp';
 const fotosDe = p => (p && PG.extra.fotos[p.id]) || [];
 /** Los productos nuevos, con lo que la página necesita para mostrarlos */
-const nuevosDe = kind => PG.extra.nuevos.filter(p => p.modo === kind).map(p => ({ art: ['box', '#d9993f', '#2e7d6b'], rating: 0, reviews: 0, km: 0, rep: 0, status: 'available', ...p, ...(kind === 'b2b' ? { tiers: [[p.moq, p.price]] } : {}), nuevo: true }));
-const b2bAll = () => [...nuevosDe('b2b'), ...PG.b2b], b2cAll = () => [...nuevosDe('b2c'), ...PG.b2c], c2cAll = () => [...nuevosDe('c2c'), ...PG.c2c];
+const nuevosDe = kind => PG.extra.nuevos.filter(p => p.modo === kind).map(p => ({ art: ['box', '#d9993f', '#2e7d6b'], rating: 0, reviews: 0, km: 0, rep: 0, status: 'available', ...p, ...(kind === 'b2b' ? { tiers: p.tiers || [[p.moq, p.price]] } : {}), nuevo: true }));
+/** Los de ejemplo, con lo que el equipo editó y sin los que borró */
+const deEjemplo = l => l.filter(p => !PG.extra.ocultos.includes(p.id)).map(p => (PG.extra.cambios[p.id] ? { ...p, ...PG.extra.cambios[p.id], editado: true } : p));
+/** Los datos de una tienda: los de ejemplo, con lo que editó el equipo */
+const infoDe = name => { const b = PG.stores[name], x = PG.extra.infoTiendas[name]; if (!b && !x) return null; return { kind: x?.kind?.en ? x.kind : b?.kind, area: x?.area || b?.area, since: x?.since ?? b?.since, d: x?.d?.en ? x.d : null }; };
+const b2bAll = () => [...nuevosDe('b2b'), ...deEjemplo(PG.b2b)], b2cAll = () => [...nuevosDe('b2c'), ...deEjemplo(PG.b2c)], c2cAll = () => [...nuevosDe('c2c'), ...deEjemplo(PG.c2c)];
 /** La foto (o el dibujo si no tiene) */
 const thumbHTML = (p, chica = true) => { const f = fotosDe(p)[0]; return f ? `<img src="${fotoUrl(f, chica)}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain">` : art(p); };
 async function cargarExtra() {
   if (!PG.nube) return;
-  try { const r = await fetch(`https://res.cloudinary.com/${PG.nube}/raw/upload/pangea/catalogo.json?t=${Date.now()}`); if (r.ok) { PG.extra = { fotos: {}, nuevos: [], tiendas: {}, ...(await r.json()) }; render(true); } } catch (e) { /* sin conexión: queda lo de ejemplo */ }
+  try { const r = await fetch(`https://res.cloudinary.com/${PG.nube}/raw/upload/pangea/catalogo.json?t=${Date.now()}`); if (r.ok) { PG.extra = { ...EXTRA0(), ...(await r.json()) }; render(true); } } catch (e) { /* sin conexión: queda lo de ejemplo */ }
 }
 const all = () => [...b2bAll().map(p => ({ ...p, kind: 'b2b' })), ...b2cAll().map(p => ({ ...p, kind: 'b2c' })), ...S.mine.map(p => ({ ...p, kind: 'c2c' })), ...c2cAll().map(p => ({ ...p, kind: 'c2c' }))];
 const find = id => all().find(p => p.id === id);
@@ -405,14 +410,14 @@ V.account = () => {
 V.store = sl => {
   const list = all().filter(p => slug(p.seller) === sl && p.status !== 'pending');
   if (!list.length) return V.home();
-  const name = list[0].seller, biz = list.some(p => p.kind !== 'c2c'), info = PG.stores[name];
+  const name = list[0].seller, biz = list.some(p => p.kind !== 'c2c'), info = infoDe(name);
   const rated = list.filter(p => p.rating || p.rep), avg = rated.length ? (rated.reduce((a, p) => a + (p.rating || p.rep), 0) / rated.length).toFixed(1) : null, nrev = list.reduce((a, p) => a + (p.reviews || 0), 0);
-  const where = info ? info.area : [...new Set(list.map(p => p.area))].join(' · ');
+  const where = info?.area || [...new Set(list.map(p => p.area).filter(Boolean))].join(' · ');
   const chat = !biz && list.find(p => p.status !== 'sold');
   const logo = PG.extra.tiendas[name];
   return `<div class="wrap band"><div class="cat-head">${logo ? `<img src="${fotoUrl(logo, true)}" alt="${esc(name)}" style="border-radius:20px;animation:none;aspect-ratio:1;object-fit:cover">` : `<img src="${img(biz ? 'mondo-present' : 'pako-phone')}" alt="">`}
     <div><span class="chip ok">✓ ${t(biz ? 'verifiedBiz' : 'verifiedSeller')}</span><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${esc(name)}</h1>
-      <p class="muted" style="margin-top:6px">${info ? L(info.kind) + ' · ' : ''}${t('area2')}: ${esc(where)}${info ? ' · ' + t('since') + ' ' + info.since : ''}</p>
+      <p class="muted" style="margin-top:6px">${info?.kind ? esc(L(info.kind)) + ' · ' : ''}${where ? t('area2') + ': ' + esc(where) : ''}${info?.since ? ' · ' + t('since') + ' ' + info.since : ''}</p>${info?.d ? `<p style="margin-top:8px;max-width:40em">${esc(L(info.d))}</p>` : ''}
       ${avg ? `<p style="margin-top:6px"><span class="stars">★ ${avg}</span> <span class="small muted">${biz ? '(' + nrev + ' ' + t('reviews') + ')' : t('reputation')}</span></p>` : ''}
       ${chat ? `<a class="btn sm" style="margin-top:10px" href="#chat-${chat.id}">${t('contact')}</a>` : ''}</div></div>
     <h2>${t(biz ? 'productsBy' : 'listingsBy')} <span class="muted small">(${list.length})</span></h2><div class="grid" style="margin-top:14px">${list.map(card).join('')}</div></div>`;
@@ -689,7 +694,7 @@ $('#skipBtn').addEventListener('click', () => endIntro(location.hash.slice(1) ||
 $('#browseBtn').addEventListener('click', () => endIntro('home'));
 
 /* ================= para el panel (panel.js) ================= */
-window.PGX = { S, V, t, L, esc, won, img, render, go, toast, all, find, art, nm, catName, orig, modeOf, fotosDe, fotoUrl, thumbHTML, slug, storeLink, b2bAll, b2cAll, c2cAll, openModal, closeModal, cargarExtra };
+window.PGX = { S, V, t, L, esc, won, img, render, go, toast, all, find, art, nm, catName, orig, modeOf, fotosDe, fotoUrl, thumbHTML, slug, storeLink, b2bAll, b2cAll, c2cAll, infoDe, EXTRA0, openModal, closeModal, cargarExtra };
 
 /* ================= start ================= */
 introText();
