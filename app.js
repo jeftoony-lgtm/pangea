@@ -10,7 +10,7 @@ const S = {
   lang: store.get('lang', 'en'), mode: store.get('mode', 'retail'), cart: store.get('cart', []), favs: store.get('favs', []),
   user: store.get('user', null), cards: store.get('cards', [{ id: 'k1', brand: 'Visa', last4: '4242', exp: '12/29', def: true }]),
   orders: store.get('orders', []), quotes: store.get('quotes', []), reqs: store.get('reqs', []), mine: store.get('mine', []), chats: store.get('chats', {}),
-  introSeen: store.get('intro', false), q: '', accTab: 'orders', buddyOff: false,
+  introSeen: store.get('intro', false), myRev: store.get('myRev', []), q: '', accTab: 'orders', buddyOff: false,
   f: { wholesale: { cat: '', origin: '', max: '', sort: 'pop' }, retail: { cat: '', origin: '', max: '', free: false, sort: 'pop' }, community: { type: '', cat: '', cond: '', max: '', area: '', deliv: '', avail: '', sort: 'pop' } }
 };
 const save = (...ks) => ks.forEach(k => store.set(k, S[k]));
@@ -47,8 +47,33 @@ async function cargarExtra() {
 }
 const all = () => [...b2bAll().map(p => ({ ...p, kind: 'b2b' })), ...b2cAll().map(p => ({ ...p, kind: 'b2c' })), ...S.mine.map(p => ({ ...p, kind: 'c2c' })), ...c2cAll().map(p => ({ ...p, kind: 'c2c' }))];
 const find = id => all().find(p => p.id === id);
-const tierPrice = (p, q) => { let pr = p.tiers[0][1]; p.tiers.forEach(([m, v]) => { if (q >= m) pr = v; }); return pr; };
-const linePrice = l => { const p = find(l.id); if (!p) return 0; return p.kind === 'b2b' ? tierPrice(p, l.qty) * l.qty : p.price * l.qty; };
+/* ---------- ofertas: Black Friday o Discount Week, se activan desde el panel ---------- */
+const PROMOS = { bf: { name: 'pBf', emoji: '🖤', bg: '#111', fg: '#fff', acc: '#ffd84d' }, week: { name: 'pWeek', emoji: '🏷', bg: '#e9644b', fg: '#fff', acc: '#fff3c4' } };
+const promo = () => { const x = PG.extra.promo; return x && PROMOS[x.tipo] && Date.parse(x.hasta + ':00+09:00') > Date.now() ? x : null; };
+/** Cuánto se paga de cada producto con la oferta (1 = sin descuento) */
+const factor = p => { const x = promo(); return x && (p.kind === 'b2c' || (p.kind === 'b2b' && x.alcance === 'all')) ? 1 - x.pct / 100 : 1; };
+const conOferta = (p, v) => Math.round(v * factor(p) / 10) * 10;
+const precioHTML = (p, v) => factor(p) < 1 ? `<s class="viejo">${won(v)}</s> <span class="oferta">${won(conOferta(p, v))}</span>` : won(v);
+const tierPrice = (p, q) => { let pr = p.tiers[0][1]; p.tiers.forEach(([m, v]) => { if (q >= m) pr = v; }); return conOferta(p, pr); };
+const linePrice = l => { const p = find(l.id); if (!p) return 0; return p.kind === 'b2b' ? tierPrice(p, l.qty) * l.qty : conOferta(p, p.price) * l.qty; };
+/* ---------- envíos: cada tienda tiene su costo y desde cuánto es gratis; algunos productos son siempre gratis ---------- */
+const FLETE = { fee: 15000, over: 300000 }; // Wholesale: por pedido a cada proveedor
+const envioDe = name => { const b = PG.stores[name]?.ship, x = PG.extra.infoTiendas?.[name]?.ship; const e = { fee: 3000, over: 30000, days: '1–2', ...(b || {}), ...(x || {}) }; return e; };
+const llega = days => { const n = +String(days).split(/[–-]/).pop() || 2, d = new Date(Date.now() + n * 864e5); return d.toLocaleDateString(S.lang === 'ko' ? 'ko-KR' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
+/** El cuadro de envío de una ficha */
+function envioHTML(p) {
+  if (p.kind === 'c2c') return '';
+  const e = envioDe(p.seller), gratis = p.free || (p.kind === 'b2c' && !e.fee);
+  if (p.kind === 'b2b') return `<div class="envio ${p.free ? 'gratis' : ''}"><b>🚚 ${p.free ? t('freeDelivery') : t('freightTxt').replace('{fee}', won(FLETE.fee))}</b>${p.free ? '' : `<span>${t('freightOver').replace('{over}', won(FLETE.over))}</span>`}<span>${t('arrives').replace('{date}', llega(p.lead))}</span></div>`;
+  return `<div class="envio ${gratis ? 'gratis' : ''}"><b>🚚 ${gratis ? t('freeShip') : t('shipFeeTxt').replace('{fee}', won(e.fee))}</b>${!gratis && e.over ? `<span>${t('shipOver').replace('{over}', won(e.over))}</span>` : ''}<span>${t('arrives').replace('{date}', llega(e.days))}</span>
+    <button type="button" class="moq-q" data-act="shipx" data-id="${p.id}">ⓘ ${gratis ? t('shipFreeHow') : t('shipHow')}</button></div>`;
+}
+/** Envío del carrito: por tienda (Retail) y por proveedor (Wholesale) */
+function envios() {
+  const g = {};
+  S.cart.forEach(l => { const p = find(l.id); if (!p || p.kind === 'c2c') return; const k = p.kind + '|' + p.seller; (g[k] ??= { store: p.seller, kind: p.kind, sub: 0, todosGratis: true }); g[k].sub += linePrice(l); if (!p.free) g[k].todosGratis = false; });
+  return Object.values(g).map(x => { const e = x.kind === 'b2b' ? FLETE : envioDe(x.store); const gratis = x.todosGratis || !e.fee || (e.over && x.sub >= e.over); return { ...x, fee: gratis ? 0 : e.fee, falta: !gratis && e.over ? e.over - x.sub : 0 }; });
+}
 const art = (p) => PG.art(...(p.art || ['box', '#d9993f', '#2e7d6b']));
 const modeOf = p => (p.kind === 'b2b' ? 'wholesale' : p.kind === 'b2c' ? 'retail' : 'community');
 const guideFor = m => (m === 'wholesale' ? 'mondo' : 'pako');
@@ -91,6 +116,27 @@ function elegirGoogle(biz) {
 
 /** Mondo explica el pedido mínimo: entra caminando del costado, se sienta en el medio y habla */
 let moqTimers = [];
+/** Una mascota entra del costado, se acomoda en el medio y explica (guia: mondo o pako) */
+function explicar(guia, html, entra, queda) {
+  moqTimers.forEach(clearTimeout); moqTimers = [];
+  let el = $('#moqx'); if (!el) { el = document.createElement('div'); el.id = 'moqx'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  el.innerHTML = `<div class="mx-fondo" data-act="moqok"></div><div class="mx-escena"><div class="mx-globo ${guia}">${html}</div><img class="mx-mondo" src="${img(entra)}" alt="${guia === 'mondo' ? 'Mondo' : 'Pako'}"></div>`;
+  el.className = 'on' + (guia === 'pako' ? ' derecha' : ''); bud.className = '';
+  const im = $('.mx-mondo', el), T = (fn, ms) => moqTimers.push(setTimeout(fn, ms));
+  T(() => el.classList.add('llega'), 30);
+  T(() => { im.src = img(queda); el.classList.add('sentado'); }, 1150);
+  T(() => el.classList.add('habla'), 1400);
+  T(() => $('.mx-globo .btn', el)?.focus({ preventScroll: true }), 1500);
+}
+/** Pako explica el envío de un producto (gratis o con costo) */
+function explicarEnvio(p) {
+  store.set('ship', true);
+  const e = envioDe(p.seller), gratis = p.free || !e.fee, st = esc(p.seller);
+  explicar('pako', gratis
+    ? `<h2>${t('fsTitle')}</h2><p>${t('fsT1').replace('{store}', '<b>' + st + '</b>')}</p><p><b>🚚 ${t('arrives').replace('{date}', llega(e.days))}</b></p><p class="small">${t('fsT2')}</p><button class="btn block" data-act="moqok">${t('fsOk')}</button>`
+    : `<h2>${t('shTitle')}</h2><p>${t('shT1').replace('{store}', '<b>' + st + '</b>').replace('{fee}', '<b>' + won(e.fee) + '</b>')}</p>${e.over ? `<p>${t('shT2').replace('{over}', '<b>' + won(e.over) + '</b>')}</p>` : ''}<p><b>🚚 ${t('arrives').replace('{date}', llega(e.days))}</b></p><p class="small">${t('shT3')}</p><button class="btn block" data-act="moqok">${t('moqOk')}</button>`,
+    'pako-walk-box', gratis ? 'pako-thumbs' : 'pako-support');
+}
 function explicarMoq(p) {
   p = p && p.kind === 'b2b' ? p : { ...b2bAll()[b2bAll().length - PG.b2b.length], kind: 'b2b' }; // por defecto: la yerba (mínimo 20 bolsas)
   store.set('moq', true); moqTimers.forEach(clearTimeout); moqTimers = [];
@@ -100,6 +146,7 @@ function explicarMoq(p) {
     <table class="tiers mx-tabla">${p.tiers.map(([mn, v], i) => `<tr><td>${mn}${p.tiers[i + 1] ? '–' + (p.tiers[i + 1][0] - 1) : '+'} ${un(p, 2)}</td><td>${won(v)} / ${L(p.unit)}</td></tr>`).join('')}</table>
     <p class="small">${t('moqT2')}</p><button class="btn block" data-act="moqok">${t('moqOk')}</button></div><img class="mx-mondo" src="${img('mondo-walk-bags')}" alt="Mondo"></div>`;
   el.className = 'on'; bud.className = '';
+  $('.mx-globo', el).classList.add('mondo');
   const mondo = $('.mx-mondo', el), T = (fn, ms) => moqTimers.push(setTimeout(fn, ms));
   T(() => el.classList.add('llega'), 30);
   T(() => { mondo.src = img('mondo-sit'); el.classList.add('sentado'); }, 1150);
@@ -116,6 +163,7 @@ function cerrarMoq() {
 function chrome() {
   document.documentElement.lang = S.lang;
   $('#demoBar').textContent = t('demoBar');
+  cartelPromo();
   $('#q').placeholder = $('#q2').placeholder = t('search');
   $('#langCode').textContent = S.lang === 'ko' ? '한' : 'EN';
   $('#soon').textContent = t('langSoon');
@@ -131,6 +179,18 @@ function chrome() {
   $('#tabs').innerHTML = tabs.map(([m, i, c]) => `<a href="#${m}" style="--c:${c}" ${cur === m ? 'aria-current="page"' : ''}><img src="${img(i)}" alt="">${t(m)} <small>${t(m + 'Tag')}</small></a>`).join('');
 }
 
+/** El cartel de la oferta (Black Friday o Discount Week), con cuánto falta */
+function cartelPromo() {
+  const x = promo(); let el = $('#promoBar');
+  if (!x) { el?.remove(); return; }
+  if (!el) { el = document.createElement('a'); el.id = 'promoBar'; el.href = '#retail'; $('#demoBar').after(el); }
+  const P = PROMOS[x.tipo], ms = Date.parse(x.hasta + ':00+09:00') - Date.now(), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), mi = Math.floor(ms % 36e5 / 6e4);
+  const left = d ? `${d}${t('dd')} ${h}${t('hh')}` : h ? `${h}${t('hh')} ${mi}${t('mm')}` : `${mi}${t('mm')}`;
+  el.style.cssText = `background:${P.bg};color:${P.fg}`;
+  el.innerHTML = `<span>${P.emoji} <b style="color:${P.acc}">${t(P.name).toUpperCase()}</b> · ${t('promoBar').replace('{name} · ', '').replace('{pct}', x.pct).replace('{scope}', t(x.alcance === 'all' ? 'scopeAll' : 'scopeRetail')).replace('{left}', left)}</span> <b style="color:${P.acc}">${t('promoGo')}</b>`;
+}
+setInterval(() => { if (promo()) cartelPromo(); }, 30000);
+
 /* ================= cards ================= */
 function card(p) {
   const fav = S.favs.includes(p.id);
@@ -138,11 +198,11 @@ function card(p) {
   if (p.kind === 'b2b') {
     chips = `<span class="chip acc">${t('moq')}: ${p.moq} ${un(p, p.moq)}</span>`;
     meta = `${esc(p.seller)} · ${orig(p.origin)}`;
-    price = `<span class="small muted">${t('from')}</span> ${won(p.tiers[p.tiers.length - 1][1])}<span class="small muted"> / ${L(p.unit)}</span>`;
+    price = `<span class="small muted">${t('from')}</span> ${precioHTML(p, p.tiers[p.tiers.length - 1][1])}<span class="small muted"> / ${L(p.unit)}</span>`;
   } else if (p.kind === 'b2c') {
-    chips = p.free ? `<span class="chip ok">${t('freeShip')}</span>` : '';
+    chips = p.free || !envioDe(p.seller).fee ? `<span class="chip ok">${t('freeShip')}</span>` : '';
     meta = `${orig(p.origin)} · <span class="stars">★ ${p.rating}</span> (${p.reviews})`;
-    price = won(p.price);
+    price = precioHTML(p, p.price);
   } else {
     if (p.type === 'item') chips = `<span class="chip ${p.cond === 'new' ? 'ok' : 'dark'}">${t(p.cond)}</span>`;
     if (p.type === 'service') chips = `<span class="chip acc">${t('services')}</span>`;
@@ -152,6 +212,7 @@ function card(p) {
     meta = `${esc(p.area)}${p.km ? ' · ' + p.km + ' ' + t('km') : ''}`;
     price = `${p.per && L(p.per) === t('from') ? '<span class="small muted">' + t('from') + '</span> ' : ''}${won(p.price)}${p.per && L(p.per) !== t('from') ? '<span class="small muted"> ' + L(p.per) + '</span>' : ''}${p.nego ? ' <span class="small muted">· ' + t('negotiable') + '</span>' : ''}`;
   }
+  if (factor(p) < 1) chips = `<span class="chip descuento">−${promo().pct}%</span>` + chips;
   return `<a class="card" href="#item-${p.id}"><div class="thumb${fotosDe(p).length ? ' foto' : ''}">${thumbHTML(p)}<div class="tl">${chips}</div></div>
     <button class="fav" data-act="fav" data-id="${p.id}" aria-pressed="${fav}" aria-label="${t('favourite')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
     <div class="body"><div class="nm">${esc(nm(p))}</div><div class="meta">${meta}</div><div class="pr">${price}</div></div></a>`;
@@ -238,18 +299,19 @@ V.item = id => {
     const q = S.qty[p.id] || p.moq, up = tierPrice(p, q);
     right = `<span class="chip ok">✓ ${t('verifiedBiz')}</span><h1 style="font-size:clamp(26px,3.6vw,38px);margin:10px 0 6px">${esc(nm(p))}</h1>
       <p class="muted">${t('supplier')}: ${storeLink(p.seller)} · <span class="stars">★ ${p.rating}</span> (${p.reviews} ${t('reviews')})</p>
-      <div class="panel" style="margin-top:14px"><div class="big-price">${won(up)} <span class="small muted">/ ${L(p.unit)}</span></div>
-        <table class="tiers" style="margin-top:10px"><tr><th>${t('tiers')}</th><th>${t('unitPrice')}</th></tr>${p.tiers.map(([mn, v], i) => `<tr class="${up === v ? 'on' : ''}"><td>${mn}${p.tiers[i + 1] ? '–' + (p.tiers[i + 1][0] - 1) : '+'} ${un(p, 2)}</td><td>${won(v)}</td></tr>`).join('')}</table>
+      <div class="panel" style="margin-top:14px"><div class="big-price">${factor(p) < 1 ? `<span class="chip descuento" style="vertical-align:middle">−${promo().pct}%</span> ` : ''}${won(up)} <span class="small muted">/ ${L(p.unit)}</span></div>
+        <table class="tiers" style="margin-top:10px"><tr><th>${t('tiers')}</th><th>${t('unitPrice')}</th></tr>${p.tiers.map(([mn, v], i) => `<tr class="${up === conOferta(p, v) ? 'on' : ''}"><td>${mn}${p.tiers[i + 1] ? '–' + (p.tiers[i + 1][0] - 1) : '+'} ${un(p, 2)}</td><td>${precioHTML(p, v)}</td></tr>`).join('')}</table>
         <label>${t('qty')} (${t('moq')}: ${p.moq}) <button type="button" class="moq-q" data-act="moq" data-id="${p.id}">ⓘ ${t('moqHelp')}</button></label><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="qty"><button data-act="q-" data-id="${p.id}" aria-label="−">−</button><input id="qin" type="number" inputmode="numeric" min="${p.moq}" value="${q}" data-id="${p.id}"><button data-act="q+" data-id="${p.id}" aria-label="+">+</button></div>
         <div><b class="disp" style="font-size:22px">${won(up * q)}</b>${up < p.tiers[0][1] ? `<div class="small" style="color:var(--ok);font-weight:800">${t('youSave')} ${won((p.tiers[0][1] - up) * q)}</div>` : ''}</div></div>
+        ${envioHTML(p)}
         <div class="actions"><button class="btn" data-act="addb2b" data-id="${p.id}">${t('addCart')}</button><button class="btn ghost" data-act="quote" data-id="${p.id}">${t('requestQuote')}</button>${favBtn}</div></div>
       <div class="facts"><div><b>${t('origin')}</b>${orig(p.origin)}</div><div><b>${t('lead')}</b>${p.lead} ${t('days')}</div><div><b>${t('stock')}</b>${p.stock.toLocaleString()} ${un(p, 2)}</div><div><b>${t('moq')}</b>${p.moq} ${un(p, p.moq)}</div></div>
       <p>${L(p.d)}</p>${p.food ? `<div class="panel" style="margin-top:14px"><h3>${t('foodInfo')}</h3><div class="facts" style="margin-bottom:0"><div style="grid-column:1/-1"><b>${t('ingredients')}</b>${L(p.food.ing)}</div><div><b>${t('allergens')}</b>${L(p.food.al)}</div><div><b>${t('shelfLife')}</b>${L(p.food.shelf)}</div><div style="grid-column:1/-1"><b>${t('storage')}</b>${L(p.food.store)}</div></div></div>` : ''}`;
   } else if (p.kind === 'b2c') {
     const q = S.qty[p.id] || 1;
-    right = `<span class="chip">${orig(p.origin)}</span> ${p.free ? `<span class="chip ok">${t('freeShip')}</span>` : ''}<h1 style="font-size:clamp(26px,3.6vw,38px);margin:10px 0 6px">${esc(nm(p))}</h1>
+    right = `<span class="chip">${orig(p.origin)}</span> ${factor(p) < 1 ? `<span class="chip descuento">−${promo().pct}%</span>` : ''} ${p.free || !envioDe(p.seller).fee ? `<span class="chip ok">${t('freeShip')}</span>` : ''}<h1 style="font-size:clamp(26px,3.6vw,38px);margin:10px 0 6px">${esc(nm(p))}</h1>
       <p class="muted">${storeLink(p.seller)} · <span class="stars">★ ${p.rating}</span> (${p.reviews} ${t('reviews')})</p>
-      <div class="panel" style="margin-top:14px"><div class="big-price">${won(p.price)}</div><p style="margin-top:8px">${L(p.d)}</p>
+      <div class="panel" style="margin-top:14px"><div class="big-price">${precioHTML(p, p.price)}</div>${envioHTML(p)}<p style="margin-top:8px">${L(p.d)}</p>
         <label>${t('qty')}</label><div class="qty"><button data-act="q-" data-id="${p.id}" aria-label="−">−</button><input id="qin" type="number" min="1" value="${q}" data-id="${p.id}"><button data-act="q+" data-id="${p.id}" aria-label="+">+</button></div>
         <div class="actions"><button class="btn" data-act="addb2c" data-id="${p.id}">${t('addCart')}</button>${favBtn}</div></div>${p.food ? `<div class="panel" style="margin-top:14px"><h3>${t('foodInfo')}</h3><div class="facts" style="margin-bottom:0"><div style="grid-column:1/-1"><b>${t('ingredients')}</b>${L(p.food.ing)}</div><div><b>${t('allergens')}</b>${L(p.food.al)}</div><div><b>${t('shelfLife')}</b>${L(p.food.shelf)}</div><div style="grid-column:1/-1"><b>${t('storage')}</b>${L(p.food.store)}</div></div></div>` : ''}`;
   } else {
@@ -259,7 +321,7 @@ V.item = id => {
       <p class="muted">${p.mine ? esc(p.seller) : storeLink(p.seller)}${p.rep ? ` · ${t('reputation')} <span class="stars">★ ${p.rep}</span>` : ''} · ${esc(p.area)}</p>
       <div class="panel" style="margin-top:14px"><div class="big-price">${p.per && L(p.per) === t('from') ? '<span class="small muted">' + t('from') + '</span> ' : ''}${won(p.price)}${p.per && L(p.per) !== t('from') ? ' <span class="small muted">' + L(p.per) + '</span>' : ''}</div>
         <p class="small muted" style="margin-top:4px">${p.nego ? t('negotiable') : t('fixed')}</p><p style="margin-top:10px">${esc(L(p.d))}</p>
-        <div class="facts"><div><b>${t('area')}</b>${esc(p.area)}</div><div><b>${isSvc ? t('serviceMode') : t('deliv')}</b>${delivList(p.deliv) || '—'}</div>${isSvc ? `<div style="grid-column:1/-1"><b>${t('availableDays')}</b>${dayList(p.days) || '—'}</div>` : ''}</div>
+        <div class="facts"><div><b>${t('area')}</b>${esc(p.area)}</div><div><b>${isSvc ? t('serviceMode') : t('deliv')}</b>${delivList(p.deliv) || '—'}</div>${!isSvc && (p.deliv || []).includes('ship') ? `<div style="grid-column:1/-1"><b>${t('shipping2')}</b>${p.shipFee ? t('shipBuyer').replace('{fee}', won(p.shipFee)) : t('freeShip')}</div>` : ''}${isSvc ? `<div style="grid-column:1/-1"><b>${t('availableDays')}</b>${dayList(p.days) || '—'}</div>` : ''}</div>
         <div class="actions">${sold ? `<span class="chip dark">${t('sold')}</span>` : isSvc ? `<a class="btn" href="#chat-${p.id}">${t('askService')}</a><a class="btn ghost" href="#request-${p.id}">${S.lang === 'ko' ? '예약하기' : 'Book'}</a>` : `<a class="btn" href="#chat-${p.id}">${t('contact')}</a>`}${favBtn}</div></div>`;
   }
   const fs2 = fotosDe(p);
@@ -270,18 +332,15 @@ S.qty = {};
 
 /* ----- cart & checkout ----- */
 function totals() {
-  const sub = S.cart.reduce((a, l) => a + linePrice(l), 0);
-  const b2c = S.cart.filter(l => find(l.id)?.kind === 'b2c');
-  const b2cSub = b2c.reduce((a, l) => a + linePrice(l), 0);
-  const ship = b2c.length && !b2c.every(l => find(l.id).free) && b2cSub < 50000 ? 3000 : 0;
-  return { sub, ship, total: sub + ship };
+  const sub = S.cart.reduce((a, l) => a + linePrice(l), 0), grupos = envios(), ship = grupos.reduce((a, x) => a + x.fee, 0);
+  return { sub, ship, total: sub + ship, grupos };
 }
-function sumBox(btn) { const T = totals(); return `<div class="panel"><div class="sum"><span>${t('subtotal')}</span><b class="nowrap">${won(T.sub)}</b></div><div class="sum"><span>${t('shipping')}</span><b class="nowrap">${T.ship ? won(T.ship) : t('freeLabel')}</b></div><div class="sum tot"><span>${t('total')}</span><span class="nowrap">${won(T.total)}</span></div>${btn || ''}</div>`; }
+function sumBox(btn) { const T = totals(); return `<div class="panel"><div class="sum"><span>${t('subtotal')}</span><b class="nowrap">${won(T.sub)}</b></div>${T.grupos.length ? T.grupos.map(x => `<div class="sum"><span>${t('shipLine').replace('{store}', esc(x.store))}${x.falta > 0 ? `<br><span class="small" style="color:var(--ok);font-weight:800">${t('addMore').replace('{n}', won(x.falta))}</span>` : ''}</span><b class="nowrap">${x.fee ? won(x.fee) : t('freeLabel')}</b></div>`).join('') : `<div class="sum"><span>${t('shipping')}</span><b class="nowrap">${t('freeLabel')}</b></div>`}<div class="sum tot"><span>${t('total')}</span><span class="nowrap">${won(T.total)}</span></div>${btn || ''}</div>`; }
 V.cart = () => {
   if (!S.cart.length) return `<div class="wrap band"><h1>${t('cartTitle')}</h1><div class="empty"><img src="${img('pako-packing')}" alt="">${t('emptyCart')}<br><a class="btn" style="margin-top:14px" href="#retail">${t('continueShop')}</a></div></div>`;
   return `<div class="wrap band"><h1>${t('cartTitle')}</h1><div class="two" style="margin-top:16px"><div>${S.cart.map(l => {
     const p = find(l.id); if (!p) return '';
-    const unit = p.kind === 'b2b' ? tierPrice(p, l.qty) : p.price, min = p.kind === 'b2b' ? p.moq : 1;
+    const unit = p.kind === 'b2b' ? tierPrice(p, l.qty) : conOferta(p, p.price), min = p.kind === 'b2b' ? p.moq : 1;
     return `<div class="line"><a class="mini" href="#item-${p.id}" style="overflow:hidden">${thumbHTML(p)}</a><div><a href="#item-${p.id}" style="text-decoration:none;font-weight:800">${esc(nm(p))}</a><div class="small muted">${p.kind === 'b2b' ? t('wholesale') + ' · ' + won(unit) + ' / ' + L(p.unit) : won(unit)}</div>
       <div class="qty" style="margin-top:6px"><button data-act="cq-" data-id="${p.id}" aria-label="−" ${l.qty <= min ? 'disabled' : ''}>−</button><input type="number" value="${l.qty}" readonly aria-label="${t('qty')}"><button data-act="cq+" data-id="${p.id}" aria-label="+">+</button></div></div>
       <div style="text-align:right"><b class="nowrap">${won(unit * l.qty)}</b><br><button class="btn ghost sm" style="margin-top:6px" data-act="rm" data-id="${p.id}">${t('remove')}</button></div></div>`;
@@ -382,7 +441,7 @@ V.post = () => {
     <div class="grid2"><div><label for="pp">${t('price')} (₩)</label><input id="pp" type="number" min="0" step="1000" required></div><div><label for="pc">${t('category')}</label><select id="pc">${cats.map(c => `<option value="${c}">${catName(c)}</option>`).join('')}</select></div></div>
     ${postType === 'item' ? `<label>${t('condition')}</label><div class="pills"><label class="check" style="margin:4px 12px 4px 0"><input type="radio" name="pcond" value="used" checked> ${t('used')}</label><label class="check" style="margin:4px 0"><input type="radio" name="pcond" value="new"> ${t('new')}</label></div>` : ''}
     <label for="pa">${t('area')}</label><select id="pa">${GUS.map(g => `<option ${g === 'Mapo-gu' ? 'selected' : ''}>${g}</option>`).join('')}</select>
-    ${postType === 'item' ? `<label>${t('deliv')}</label><div class="pills">${cb('pdel', 'meet', t('meet'), true)}${cb('pdel', 'ship', t('ship'), false)}</div>` : `<label>${t('deliv')}</label><div class="pills">${cb('pdel', 'onsite', t('onsite'), true)}${cb('pdel', 'online', t('online'), false)}</div><label>${t('availableDays')}</label><div class="pills">${Object.keys(PG.dayNames).map(d => cb('pday', d, PG.dayNames[d][S.lang === 'ko' ? 1 : 0], WEEKEND.includes(d))).join('')}</div>`}
+    ${postType === 'item' ? `<label>${t('deliv')}</label><div class="pills">${cb('pdel', 'meet', t('meet'), true)}${cb('pdel', 'ship', t('ship'), false)}</div><div id="pShip" hidden><label>${t('shipping2')}</label><div class="pills"><label class="check" style="margin:4px 12px 4px 0"><input type="radio" name="pfree" value="1" checked> ${t('freeShip')}</label><label class="check" style="margin:4px 0"><input type="radio" name="pfree" value="0"> ${t('shipBuyer').replace('{fee}', '₩')}</label></div><input id="pfee" type="number" min="0" step="500" value="3000" aria-label="${t('shipping2')} ₩" hidden></div>` : `<label>${t('deliv')}</label><div class="pills">${cb('pdel', 'onsite', t('onsite'), true)}${cb('pdel', 'online', t('online'), false)}</div><label>${t('availableDays')}</label><div class="pills">${Object.keys(PG.dayNames).map(d => cb('pday', d, PG.dayNames[d][S.lang === 'ko' ? 1 : 0], WEEKEND.includes(d))).join('')}</div>`}
     <label for="pd">${t('description')}</label><textarea id="pd"></textarea>
     <label class="check"><input type="checkbox" id="pn"> ${t('negotiable')}</label>
     <label>${S.lang === 'ko' ? '대표 이미지' : 'Picture'}</label><div class="pills">${arts.map((a, i) => `<label style="margin:0;cursor:pointer"><input type="radio" name="part" value="${a}" ${i ? '' : 'checked'} style="position:absolute;opacity:0;width:1px"><span class="pick" style="display:grid;width:64px;height:64px;border-radius:14px;background:var(--tile);border:2px solid ${i ? 'var(--line)' : 'var(--acc)'}">${PG.art(a, '#d9993f', '#2e7d6b')}</span></label>`).join('')}</div>
@@ -406,21 +465,41 @@ V.account = () => {
     <div class="tabsbar">${tabs.map(k => `<button class="pill" data-act="acctab" data-v="${k}" aria-pressed="${S.accTab === k}">${t(k)}</button>`).join('')}</div>${body}</div>`;
 };
 
+/* ----- reseñas ----- */
+const resenasDe = name => [...S.myRev.filter(x => x.store === name).map(x => ({ ...x, mia: true })), ...(PG.reviews[name] || [])].sort((x, y) => (x.date < y.date ? 1 : -1));
+const estrellas = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+const fecha = d => new Date(d + 'T12:00:00').toLocaleDateString(S.lang === 'ko' ? 'ko-KR' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+function resenasHTML(name, list) {
+  const rv = resenasDe(name), n = rv.length, avg = n ? rv.reduce((s, x) => s + x.stars, 0) / n : 0;
+  const barras = [5, 4, 3, 2, 1].map(k => { const c = rv.filter(x => x.stars === k).length; return `<div class="rv-bar"><span>${k}★</span><i><b style="width:${n ? (c / n) * 100 : 0}%"></b></i><span>${c}</span></div>`; }).join('');
+  return `<section id="revs" class="panel" style="margin-top:22px"><div class="rowhead" style="margin-bottom:8px"><h2>${t('revTitle')} <span class="muted small">(${n})</span></h2><button class="btn sm" data-act="revwrite" data-n="${esc(name)}">✎ ${t('revWrite')}</button></div>
+    ${n ? `<div class="rv-top"><div class="rv-avg"><b>${avg.toFixed(1)}</b><span class="stars">${estrellas(Math.round(avg))}</span><span class="small muted">${t('basedOn').replace('{n}', n)}</span></div><div class="rv-bars">${barras}</div></div>
+    <div class="rv-list">${rv.map(x => { const p = x.prod && find(x.prod); return `<article class="rv"><div class="rv-h"><span class="gav">${esc(x.who[0])}</span><div><b>${esc(x.who)}</b>${x.mia ? ` <span class="chip acc">${t('revYours')}</span>` : ''}<br><span class="stars">${estrellas(x.stars)}</span> <span class="small muted">${fecha(x.date)}${x.verified ? ' · ✓ ' + t('revVerified') : ''}</span></div>${x.mia ? `<button class="btn ghost sm" data-act="revdel" data-id="${x.id}">${t('revDel')}</button>` : ''}</div>
+      ${p ? `<a class="small" href="#item-${p.id}" style="color:var(--acc-d);font-weight:700">${esc(nm(p))}</a>` : ''}<p>${esc(S.lang === 'ko' && x.ko ? x.ko : x.en)}</p></article>`; }).join('')}</div>` : `<p class="muted">${t('revNone')}</p>`}
+    <p class="small muted" style="margin-top:10px">${t('revDemo')}</p></section>`;
+}
+function escribirResena(name) {
+  const prods = all().filter(p => p.seller === name);
+  openModal(`<h2>${t('revWrite')}</h2><p class="muted small" style="margin-top:4px">${esc(name)}</p><form id="revForm" data-n="${esc(name)}"><label>${t('revStars')}</label><div class="rv-stars">${[1, 2, 3, 4, 5].map(v => `<button type="button" data-act="revstar" data-v="${v}" aria-pressed="${v <= 5}" aria-label="${v}">★</button>`).join('')}</div><input type="hidden" id="rvS" value="5">
+    ${prods.length ? `<label for="rvP">${t('revProduct')}</label><select id="rvP"><option value="">—</option>${prods.map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select>` : ''}
+    <label for="rvT">${t('revText')}</label><textarea id="rvT" maxlength="500" required></textarea><button class="btn block" style="margin-top:14px">${t('revSend')}</button></form>`);
+}
+
 /* ----- store / seller profile ----- */
 V.store = sl => {
   const list = all().filter(p => slug(p.seller) === sl && p.status !== 'pending');
   if (!list.length) return V.home();
   const name = list[0].seller, biz = list.some(p => p.kind !== 'c2c'), info = infoDe(name);
-  const rated = list.filter(p => p.rating || p.rep), avg = rated.length ? (rated.reduce((a, p) => a + (p.rating || p.rep), 0) / rated.length).toFixed(1) : null, nrev = list.reduce((a, p) => a + (p.reviews || 0), 0);
+  const rv = resenasDe(name), rated = list.filter(p => p.rating || p.rep), avg = rv.length ? (rv.reduce((s, x) => s + x.stars, 0) / rv.length).toFixed(1) : rated.length ? (rated.reduce((a, p) => a + (p.rating || p.rep), 0) / rated.length).toFixed(1) : null, nrev = rv.length || list.reduce((a, p) => a + (p.reviews || 0), 0);
   const where = info?.area || [...new Set(list.map(p => p.area).filter(Boolean))].join(' · ');
   const chat = !biz && list.find(p => p.status !== 'sold');
   const logo = PG.extra.tiendas[name];
   return `<div class="wrap band"><div class="cat-head">${PG.deco(biz ? 'wholesale' : 'community')}${logo ? `<img src="${fotoUrl(logo, true)}" alt="${esc(name)}" style="border-radius:20px;animation:none;aspect-ratio:1;object-fit:cover">` : `<img src="${img(biz ? 'mondo-present' : 'pako-phone')}" alt="">`}
     <div><span class="chip ok">✓ ${t(biz ? 'verifiedBiz' : 'verifiedSeller')}</span><h1 style="font-size:clamp(28px,4vw,40px);margin-top:6px">${esc(name)}</h1>
       <p class="muted" style="margin-top:6px">${info?.kind ? esc(L(info.kind)) + ' · ' : ''}${where ? t('area2') + ': ' + esc(where) : ''}${info?.since ? ' · ' + t('since') + ' ' + info.since : ''}</p>${info?.d ? `<p style="margin-top:8px;max-width:40em">${esc(L(info.d))}</p>` : ''}
-      ${avg ? `<p style="margin-top:6px"><span class="stars">★ ${avg}</span> <span class="small muted">${biz ? '(' + nrev + ' ' + t('reviews') + ')' : t('reputation')}</span></p>` : ''}
+      ${avg ? `<p style="margin-top:6px"><span class="stars">★ ${avg}</span> <span class="small muted">(${nrev} ${t('reviews')})</span> <button class="moq-q" data-act="revgo">${t('revSeeAll')} ↓</button></p>` : ''}
       ${chat ? `<a class="btn sm" style="margin-top:10px" href="#chat-${chat.id}">${t('contact')}</a>` : ''}</div></div>
-    <h2>${t(biz ? 'productsBy' : 'listingsBy')} <span class="muted small">(${list.length})</span></h2><div class="grid" style="margin-top:14px">${list.map(card).join('')}</div></div>`;
+    <h2>${t(biz ? 'productsBy' : 'listingsBy')} <span class="muted small">(${list.length})</span></h2><div class="grid" style="margin-top:14px">${list.map(card).join('')}</div>${resenasHTML(name, list)}</div>`;
 };
 V.foods = () => {
   const isFood = p => p.food;
@@ -473,6 +552,7 @@ function render(keepScroll) {
   else if (V[h] && !['item', 'order', 'quote', 'chat', 'req', 'policy', 'store'].includes(h)) { html = V[h](); ctx = h === 'cart' ? 'cart' : 'home'; }
   else html = V.home();
   if (mode) { S.mode = mode; save('mode'); }
+  if (m && m[1] === 'item' && !store.get('ship', false)) { const p = find(m[2]); if (p && p.kind === 'b2c' && (p.free || !envioDe(p.seller).fee)) setTimeout(() => { if (location.hash === '#item-' + p.id && !store.get('ship', false)) explicarEnvio(p); }, 900); }
   if (h === 'wholesale' && !store.get('moq', false) && $('#intro').classList.contains('gone')) setTimeout(() => { if (location.hash === '#wholesale' && !store.get('moq', false)) explicarMoq(); }, 900);
   document.body.dataset.mode = mode || (h === 'home' ? 'home' : S.mode);
   $('#view').innerHTML = html;
@@ -517,6 +597,11 @@ document.addEventListener('click', e => {
   if (a === 'quick') { const f = $('#chatForm'); return sendChat(f.dataset.id, b.dataset.txt); }
   if (a === 'replay') return startIntro();
   if (a === 'moq') return explicarMoq(find(b.dataset.id));
+  if (a === 'shipx') return explicarEnvio(find(b.dataset.id));
+  if (a === 'revstar') { $$('[data-act=revstar]').forEach((x, i) => x.setAttribute('aria-pressed', i < +b.dataset.v)); $('#rvS').value = b.dataset.v; return; }
+  if (a === 'revwrite') return needUser(() => escribirResena(b.dataset.n));
+  if (a === 'revdel') { S.myRev = S.myRev.filter(x => x.id !== b.dataset.id); save('myRev'); return render(true); }
+  if (a === 'revgo') { $('#revs')?.scrollIntoView({ behavior: 'smooth' }); return; }
   if (a === 'moqok') return cerrarMoq();
   if (a === 'galgo') { const g = $('#gal .gal-pista'); g.scrollTo({ left: g.clientWidth * +b.dataset.i, behavior: 'smooth' }); return; }
   if (a === 'gocat') { const f = S.f[b.dataset.m]; f.cat = b.dataset.c; if (b.dataset.m === 'community') f.type = b.dataset.c === 'services' ? 'service' : 'item'; return go(b.dataset.m); }
@@ -529,6 +614,8 @@ document.addEventListener('change', e => {
   if (el.dataset.f) { const f = S.f[S.mode]; f[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; return render(true); }
   if (el.name === 'pm') { const nc = $('#newCard'); if (nc) nc.hidden = el.value !== 'new'; }
   if (el.id === 'qin') { const p = find(el.dataset.id), min = p.kind === 'b2b' ? p.moq : 1; S.qty[p.id] = Math.max(min, parseInt(el.value, 10) || min); if (p.kind === 'b2b' && (parseInt(el.value, 10) || 0) < p.moq) toast(`${t('belowMoq')} ${p.moq} ${un(p, p.moq)}`); render(true); }
+  if (el.name === 'pdel' && $('#pShip')) $('#pShip').hidden = !$('[name=pdel][value=ship]').checked;
+  if (el.name === 'pfree') $('#pfee').hidden = el.value !== '0';
   if (el.name === 'part') $$('.pick').forEach(s => s.style.borderColor = s.previousElementSibling.checked ? 'var(--acc)' : 'var(--line)');
 });
 document.addEventListener('input', e => {
@@ -574,11 +661,18 @@ document.addEventListener('submit', e => {
     const title = $('#pt').value.trim(), price = +$('#pp').value; if (!title || !price) return toast(S.lang === 'ko' ? '제목과 가격을 입력하세요.' : 'Add a title and a price.');
     const p = { id: 'm' + Date.now(), mine: true, type: postType, cat: $('#pc').value, cond: postType === 'item' ? f.querySelector('[name=pcond]:checked').value : undefined, art: [f.querySelector('[name=part]:checked').value, '#d9993f', '#2e7d6b'], en: title, ko: title, area: $('#pa').value, gu: $('#pa').value, deliv: [...f.querySelectorAll('[name=pdel]:checked')].map(x => x.value), km: 0, price, nego: $('#pn').checked, seller: S.user.name, rep: 0, status: 'available', d: { en: $('#pd').value.trim(), ko: $('#pd').value.trim() } };
     if (postType === 'service') p.days = [...f.querySelectorAll('[name=pday]:checked')].map(x => x.value);
+    if (p.deliv.includes('ship')) p.shipFee = f.querySelector('[name=pfree]:checked')?.value === '0' ? Math.max(0, +$('#pfee').value || 0) : 0;
     S.mine.unshift(p); save('mine'); toast(t('posted'));
     go('item-' + p.id);
   }
   if (f.id === 'cardForm') { const c = readCard(); if (!c) return toast(t('invalidCard')); if (!S.cards.length) c.def = true; S.cards.push(c); save('cards'); toast('✓ ' + c.brand + ' •••• ' + c.last4); render(true); }
   if (f.id === 'helpForm') { f.reset(); toast(t('msgSent')); }
+  if (f.id === 'revForm') {
+    const stars = +$('#rvS').value, txt = $('#rvT').value.trim();
+    if (!(stars >= 1 && stars <= 5)) return toast(t('revPick')); if (txt.length < 10) return toast(t('revShort'));
+    S.myRev.unshift({ id: 'v' + Date.now(), store: f.dataset.n, who: S.user.name, stars, date: new Date().toISOString().slice(0, 10), en: txt, ko: txt, prod: $('#rvP')?.value || null, verified: false });
+    save('myRev'); closeModal(); toast(t('revThanks')); render(true); setTimeout(() => $('#revs')?.scrollIntoView({ behavior: 'smooth' }), 200);
+  }
 });
 
 /* language */
@@ -695,7 +789,7 @@ $('#skipBtn').addEventListener('click', () => endIntro(location.hash.slice(1) ||
 $('#browseBtn').addEventListener('click', () => endIntro('home'));
 
 /* ================= para el panel (panel.js) ================= */
-window.PGX = { S, V, t, L, esc, won, img, render, go, toast, all, find, art, nm, catName, orig, modeOf, fotosDe, fotoUrl, thumbHTML, slug, storeLink, b2bAll, b2cAll, c2cAll, infoDe, EXTRA0, openModal, closeModal, cargarExtra };
+window.PGX = { S, V, t, L, esc, won, img, render, go, toast, all, find, art, nm, catName, orig, modeOf, fotosDe, fotoUrl, thumbHTML, slug, storeLink, b2bAll, b2cAll, c2cAll, infoDe, envioDe, EXTRA0, openModal, closeModal, cargarExtra };
 
 /* ================= start ================= */
 introText();

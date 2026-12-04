@@ -135,7 +135,7 @@ function elProducto(b) {
     if (!filas.length || filas.length > 4) throw fallo(400, "Add 1 to 4 volume prices.");
     if (filas.some((t, i) => i && (t[0] <= filas[i - 1][0] || t[1] > filas[i - 1][1]))) throw fallo(400, "Volume prices: each row needs a bigger quantity and the same or a lower price.");
     p.tiers = filas; p.moq = filas[0][0]; p.price = filas[0][1];
-    p.origin = txt(b.origin, 2, "the origin", true).toUpperCase(); p.lead = txt(b.lead, 10, "the delivery time", true) || "5–7"; p.stock = num(b.stock === "" || b.stock === undefined ? 100 : b.stock, 0, 10000000, "the stock");
+    p.origin = txt(b.origin, 2, "the origin", true).toUpperCase(); p.lead = txt(b.lead, 10, "the delivery time", true) || "5–7"; p.free = Boolean(b.free); p.stock = num(b.stock === "" || b.stock === undefined ? 100 : b.stock, 0, 10000000, "the stock");
   }
   if (modo === "b2c") { p.price = num(b.price, 100, 100000000, "the price"); p.origin = txt(b.origin, 2, "the origin", true).toUpperCase(); p.free = Boolean(b.free); }
   if (modo === "c2c") {
@@ -144,6 +144,7 @@ function elProducto(b) {
     p.status = ["available", "reserved", "sold"].includes(b.status) ? b.status : "available";
     p.deliv = (Array.isArray(b.deliv) ? b.deliv : []).filter((x) => (p.type === "service" ? ["online", "onsite"] : ["meet", "ship"]).includes(x));
     if (!p.deliv.length) throw fallo(400, p.type === "service" ? "Choose online and/or in person." : "Choose meet in person and/or shipping.");
+    if (p.deliv.includes("ship")) p.shipFee = b.shipFee === "" || b.shipFee === undefined ? 0 : num(b.shipFee, 0, 100000, "the shipping cost");
     if (p.type === "service") { p.days = (Array.isArray(b.days) ? b.days : []).filter((x) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].includes(x)); if (!p.days.length) throw fallo(400, "Choose the available days."); p.per = b.per ? { en: txt(b.per, 20, "the price unit", true) } : undefined; }
   }
   if (["food", "snacks"].includes(cat) && modo !== "c2c") p.food = { ing: dos(b, "ing", 300, "the ingredients"), al: dos(b, "al", 200, "the allergens"), store: dos(b, "store", 200, "the storage"), shelf: dos(b, "shelf", 60, "the best-before") };
@@ -195,8 +196,20 @@ app.put("/api/tiendas/:nombre", async (req, res) => {
 });
 app.put("/api/tiendas/:nombre/datos", async (req, res) => {
   const u = quien(req), nombre = nombreTienda(req), b = req.body ?? {};
-  const info = { kind: dos(b, "kind", 40, "the store type", true), area: txt(b.area, 60, "the location", true), since: b.since === "" || b.since === undefined ? null : num(b.since, 1900, 2100, "the year"), d: dos(b, "d", 500, "the description", true), editado: u.u };
+  const opc = (v, max, nombre) => (v === "" || v === undefined || v === null ? null : num(v, 0, max, nombre));
+  const ship = { fee: opc(b.shipFee, 100000, "the shipping cost") ?? 3000, over: opc(b.shipOver, 10000000, "the free shipping amount"), days: txt(b.shipDays, 10, "the delivery time", true) || "1–2" };
+  const info = { ship, kind: dos(b, "kind", 40, "the store type", true), area: txt(b.area, 60, "the location", true), since: b.since === "" || b.since === undefined ? null : num(b.since, 1900, 2100, "the year"), d: dos(b, "d", 500, "the description", true), editado: u.u };
   res.json(await cambiar((c) => { c.infoTiendas[nombre] = info; return info; }));
+});
+
+/* ---------- ofertas: Black Friday o Discount Week ---------- */
+app.put("/api/promo", async (req, res) => {
+  const u = quien(req), b = req.body ?? {};
+  if (!b.tipo) return res.json(await cambiar((c) => { delete c.promo; return null; }));
+  if (!["bf", "week"].includes(b.tipo)) throw fallo(400, "Choose a promotion.");
+  const hasta = String(b.hasta ?? ""); if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(hasta) || Date.parse(hasta + ":00+09:00") <= Date.now()) throw fallo(400, "Choose an end date in the future.");
+  const promo = { tipo: b.tipo, pct: num(b.pct, 5, 70, "the discount (5 to 70%)"), hasta, alcance: b.alcance === "all" ? "all" : "retail", por: u.u };
+  res.json(await cambiar((c) => { c.promo = promo; return promo; }));
 });
 
 app.get("/", (_req, res) => res.type("text").send("Servidor del panel de PANGEA. La página está en GitHub Pages."));

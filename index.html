@@ -303,6 +303,23 @@ details.faq{background:var(--card);border:1px solid var(--line);border-radius:14
 .mx-tabla{margin:6px 0 4px;font-size:14px}.mx-tabla td{padding:6px 4px}
 #moqx.chau .mx-mondo{transform:translateX(110vw);transition:transform .45s ease-in}#moqx.chau .mx-globo,#moqx.chau .mx-fondo{opacity:0}
 @media(max-height:700px){.mx-escena{padding-bottom:2vh}.mx-mondo{width:min(140px,36vw)}.mx-globo{padding:12px 14px;font-size:14px;line-height:1.4}.mx-globo h2{font-size:20px}.mx-globo p{margin:6px 0}.mx-tabla td{padding:4px}.mx-globo .btn{min-height:42px}}
+/* ofertas, envíos y reseñas */
+#promoBar{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;font-size:14px;font-weight:700;text-decoration:none;text-align:center;letter-spacing:.01em}
+s.viejo{color:var(--mute);font-size:.72em;font-weight:600;margin-right:2px}.oferta{color:var(--coral-d)}
+.chip.descuento{background:#111;color:#ffd84d}
+.envio{display:flex;flex-direction:column;gap:3px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--tile);font-size:14px}
+.envio b{font-size:15px}.envio.gratis{background:color-mix(in srgb,var(--ok) 14%,var(--card))}.envio.gratis b{color:var(--ok)}
+.envio .moq-q{align-self:flex-start;padding-left:0}
+.rv-top{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;margin:8px 0 14px}
+.rv-avg{display:flex;flex-direction:column;align-items:center;gap:2px}.rv-avg b{font:600 44px/1 Fredoka,sans-serif}
+.rv-bars{display:grid;gap:4px}.rv-bar{display:grid;grid-template-columns:34px 1fr 26px;gap:8px;align-items:center;font-size:13px;font-weight:700}
+.rv-bar i{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.rv-bar i b{display:block;height:100%;background:#e0a321}
+.rv-list{display:grid;gap:10px}.rv{border-top:1px solid var(--line);padding-top:10px}.rv p{margin-top:4px}
+.rv-h{display:flex;gap:10px;align-items:center}.rv-h>div{flex:1}
+.rv-stars{display:flex;gap:4px}.rv-stars button{width:44px;height:44px;border:0;background:none;font-size:30px;color:var(--line);padding:0}.rv-stars button[aria-pressed=true]{color:#e0a321}
+#moqx.derecha .mx-mondo{transform:translateX(110vw)}#moqx.derecha.llega .mx-mondo{transform:none}#moqx.derecha.chau .mx-mondo{transform:translateX(-110vw)}
+.mx-globo.pako h2{color:var(--kraft-d)}
+@media(max-width:480px){.rv-top{grid-template-columns:1fr}}
 /* ingreso con Google (simulado) */
 .gbtn{gap:10px;font-weight:800}
 .gG{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#4285f4;font:800 14px/1 Nunito,sans-serif;box-shadow:inset 0 0 0 1px var(--line)}

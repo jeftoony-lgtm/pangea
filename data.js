@@ -58,7 +58,7 @@ PG.b2b = [
   { id: 'w6', cat: 'food', art: ['pack', '#e9d8b4', '#c0392b'], en: 'Corn tortillas, box of 12 packs', ko: '옥수수 토르티야 12팩 박스', origin: 'MX', seller: 'Maíz y Más', unit: { en: 'box', ko: '박스' }, moq: 8, tiers: [[8, 42000], [30, 38500], [80, 35500]], stock: 640, rating: 4.5, reviews: 29, lead: '4–6',
     food: F({ en: 'Nixtamalised corn flour, water, lime', ko: '닉스타말 옥수수 가루, 정제수, 석회' }, { en: 'None declared (made in a plant that handles wheat)', ko: '해당 없음 (밀을 취급하는 시설에서 제조)' }, { en: 'Frozen −18 °C. Once thawed, refrigerate and use within 5 days.', ko: '−18 °C 냉동. 해동 후 냉장, 5일 이내 사용.' }, { en: '6 months frozen', ko: '냉동 6개월' }),
     d: { en: 'Soft corn tortillas, 30 per pack. Frozen shipping available.', ko: '부드러운 옥수수 토르티야, 팩당 30장. 냉동 배송 가능.' } },
-  { id: 'w7', cat: 'supplies', art: ['container', '#ffffff', '#2e7d6b'], en: 'Takeout containers, 500 pcs', ko: '포장 용기 500개', origin: 'KR', seller: 'GreenPack Korea', unit: { en: 'carton', ko: '카톤' }, moq: 4, tiers: [[4, 46000], [20, 41000], [60, 37500]], stock: 900, rating: 4.7, reviews: 91, lead: '2–3',
+  { id: 'w7', cat: 'supplies', art: ['container', '#ffffff', '#2e7d6b'], en: 'Takeout containers, 500 pcs', ko: '포장 용기 500개', origin: 'KR', seller: 'GreenPack Korea', free: true, unit: { en: 'carton', ko: '카톤' }, moq: 4, tiers: [[4, 46000], [20, 41000], [60, 37500]], stock: 900, rating: 4.7, reviews: 91, lead: '2–3',
     d: { en: 'Compostable 750 ml containers with lids. Microwave-safe.', ko: '뚜껑 포함 750ml 생분해 용기. 전자레인지 사용 가능.' } },
   { id: 'w8', cat: 'supplies', art: ['knife', '#2f3b3a', '#d9993f'], en: 'Chef knife set, 6 pieces', ko: '셰프 나이프 6종 세트', origin: 'DE', seller: 'Klinge Pro Supply', unit: { en: 'set', ko: '세트' }, moq: 5, tiers: [[5, 128000], [15, 116000], [40, 108000]], stock: 150, rating: 4.9, reviews: 22, lead: '7–10',
     d: { en: 'Stainless steel knives for professional kitchens, with storage case.', ko: '전문 주방용 스테인리스 나이프, 보관 케이스 포함.' } },
@@ -68,7 +68,7 @@ PG.b2b = [
   { id: 'w10', cat: 'food', art: ['leaf', '#4f6b2a', '#a8d08d'], en: 'Ceremonial matcha, 500 g', ko: '세레모니얼 말차 500g', origin: 'JP', seller: 'Uji Leaf Partners', unit: { en: 'tin', ko: '캔' }, moq: 4, tiers: [[4, 96000], [12, 88000], [36, 81000]], stock: 120, rating: 4.8, reviews: 40, lead: '5–7',
     food: F({ en: 'Stone-ground green tea leaves (100%)', ko: '맷돌로 간 녹차 잎 (100%)' }, { en: 'None declared', ko: '해당 없음' }, { en: 'Refrigerate after opening, airtight.', ko: '개봉 후 밀폐하여 냉장.' }, { en: '12 months', ko: '12개월' }),
     d: { en: 'Stone-ground matcha for cafés and bakeries.', ko: '카페와 베이커리용 맷돌 분쇄 말차.' } },
-  { id: 'w11', cat: 'accessories', art: ['tote', '#e9dcc3', '#2e7d6b'], en: 'Branded canvas tote bags, 100 pcs', ko: '로고 인쇄 캔버스 토트백 100개', origin: 'KR', seller: 'GreenPack Korea', unit: { en: 'carton', ko: '카톤' }, moq: 2, tiers: [[2, 210000], [10, 189000], [30, 172000]], stock: 300, rating: 4.6, reviews: 15, lead: '7–10',
+  { id: 'w11', cat: 'accessories', art: ['tote', '#e9dcc3', '#2e7d6b'], en: 'Branded canvas tote bags, 100 pcs', ko: '로고 인쇄 캔버스 토트백 100개', origin: 'KR', seller: 'GreenPack Korea', free: true, unit: { en: 'carton', ko: '카톤' }, moq: 2, tiers: [[2, 210000], [10, 189000], [30, 172000]], stock: 300, rating: 4.6, reviews: 15, lead: '7–10',
     d: { en: 'Cotton totes with your shop logo printed on one side. Good for retail stores and events.', ko: '한쪽 면에 매장 로고를 인쇄한 면 토트백. 매장과 행사에 적합합니다.' } }
 ];
 
@@ -105,15 +105,15 @@ PG.b2c = [
    Artículos nuevos/usados y servicios. La comida NO se vende en Community: solo empresas verificadas en Wholesale y Retail.
    gu = barrio (all = todo Seúl) · deliv = meet (en persona) / ship (envío) · servicios: deliv = onsite / online, days = días disponibles */
 PG.c2c = [
-  { id: 'c1', type: 'item', cat: 'electronics', cond: 'used', art: ['phone', '#3b3f46', '#7fb2c9'], en: 'Smartphone, 128 GB, like new', ko: '스마트폰 128GB, 거의 새것', area: 'Mapo-gu', gu: 'Mapo-gu', deliv: ['meet', 'ship'], km: 1.2, price: 310000, nego: true, seller: 'Jiwoo', rep: 4.9, status: 'available', d: { en: 'Used for 6 months, with case and box.', ko: '6개월 사용, 케이스와 박스 포함.' } },
+  { id: 'c1', shipFee: 3500, type: 'item', cat: 'electronics', cond: 'used', art: ['phone', '#3b3f46', '#7fb2c9'], en: 'Smartphone, 128 GB, like new', ko: '스마트폰 128GB, 거의 새것', area: 'Mapo-gu', gu: 'Mapo-gu', deliv: ['meet', 'ship'], km: 1.2, price: 310000, nego: true, seller: 'Jiwoo', rep: 4.9, status: 'available', d: { en: 'Used for 6 months, with case and box.', ko: '6개월 사용, 케이스와 박스 포함.' } },
   { id: 'c2', type: 'item', cat: 'furniture', cond: 'used', art: ['sofa', '#7a9e9f', '#e9dcc3'], en: 'Two-seat sofa', ko: '2인용 소파', area: 'Yongsan-gu', gu: 'Yongsan-gu', deliv: ['meet'], km: 3.4, price: 120000, nego: true, seller: 'Daniel', rep: 4.7, status: 'available', d: { en: 'Moving out. Pick-up only, 2nd floor with elevator.', ko: '이사로 판매합니다. 직접 수령만, 엘리베이터 있는 2층.' } },
   { id: 'c3', type: 'item', cat: 'hobbies', cond: 'used', art: ['guitar', '#c47a3a', '#3a2a1a'], en: 'Acoustic guitar with bag', ko: '어쿠스틱 기타 + 가방', area: 'Seongdong-gu', gu: 'Seongdong-gu', deliv: ['meet'], km: 2.1, price: 95000, nego: false, seller: 'Mina', rep: 5.0, status: 'reserved', d: { en: 'New strings, very good condition.', ko: '새 줄로 교체, 상태 매우 좋음.' } },
-  { id: 'c4', type: 'item', cat: 'books', cond: 'new', art: ['book', '#2e7d6b', '#f2d38a'], en: 'Korean study books, set of 3', ko: '한국어 교재 3권 세트', area: 'Seodaemun-gu', gu: 'Seodaemun-gu', deliv: ['meet', 'ship'], km: 0.8, price: 25000, nego: false, seller: 'Lucía', rep: 4.8, status: 'available', d: { en: 'Never used, still wrapped.', ko: '미사용, 포장 그대로.' } },
+  { id: 'c4', shipFee: 0, type: 'item', cat: 'books', cond: 'new', art: ['book', '#2e7d6b', '#f2d38a'], en: 'Korean study books, set of 3', ko: '한국어 교재 3권 세트', area: 'Seodaemun-gu', gu: 'Seodaemun-gu', deliv: ['meet', 'ship'], km: 0.8, price: 25000, nego: false, seller: 'Lucía', rep: 4.8, status: 'available', d: { en: 'Never used, still wrapped.', ko: '미사용, 포장 그대로.' } },
   { id: 'c5', type: 'item', cat: 'baby', cond: 'used', art: ['stroller', '#ee6f57', '#2f3b3a'], en: 'Light baby stroller', ko: '경량 유모차', area: 'Gangnam-gu', gu: 'Gangnam-gu', deliv: ['meet'], km: 5.6, price: 70000, nego: true, seller: 'Hyejin', rep: 4.6, status: 'available', d: { en: 'Folds with one hand. Washed covers.', ko: '한 손으로 접힘. 커버 세탁 완료.' } },
   { id: 'c6', type: 'item', cat: 'hobbies', cond: 'used', art: ['bike', '#2e7d6b', '#3b3f46'], en: 'City bike, 7 speeds', ko: '7단 시티 자전거', area: 'Mapo-gu', gu: 'Mapo-gu', deliv: ['meet'], km: 1.9, price: 140000, nego: true, seller: 'Tomás', rep: 4.8, status: 'available', d: { en: 'Serviced last month. Lock included.', ko: '지난달 정비 완료. 자물쇠 포함.' } },
-  { id: 'c7', type: 'item', cat: 'furniture', cond: 'new', art: ['lamp', '#f2d38a', '#3b3f46'], en: 'Desk lamp, warm light', ko: '책상 스탠드, 따뜻한 조명', area: 'Jongno-gu', gu: 'Jongno-gu', deliv: ['meet', 'ship'], km: 2.7, price: 22000, nego: false, seller: 'Sora', rep: 4.9, status: 'available', d: { en: 'Unused gift, three brightness levels.', ko: '미사용 선물, 3단계 밝기.' } },
-  { id: 'c11', type: 'item', cat: 'fashion', cond: 'used', art: ['shirt', '#3f6e8c', '#e9dcc3'], en: 'Winter wool coat, size M', ko: '겨울 울 코트, M 사이즈', area: 'Seodaemun-gu', gu: 'Seodaemun-gu', deliv: ['meet', 'ship'], km: 1.4, price: 55000, nego: true, seller: 'Lucía', rep: 4.8, status: 'available', d: { en: 'Worn one winter, dry-cleaned.', ko: '한 겨울 착용, 드라이클리닝 완료.' } },
-  { id: 'c12', type: 'item', cat: 'electronics', cond: 'new', art: ['phone', '#e9dcc3', '#2e7d6b'], en: 'Wireless earbuds, sealed', ko: '무선 이어폰, 미개봉', area: 'Gangnam-gu', gu: 'Gangnam-gu', deliv: ['ship'], km: 5.1, price: 45000, nego: false, seller: 'Hyejin', rep: 4.6, status: 'sold', d: { en: 'Duplicate gift, never opened.', ko: '중복 선물, 미개봉.' } },
+  { id: 'c7', shipFee: 0, type: 'item', cat: 'furniture', cond: 'new', art: ['lamp', '#f2d38a', '#3b3f46'], en: 'Desk lamp, warm light', ko: '책상 스탠드, 따뜻한 조명', area: 'Jongno-gu', gu: 'Jongno-gu', deliv: ['meet', 'ship'], km: 2.7, price: 22000, nego: false, seller: 'Sora', rep: 4.9, status: 'available', d: { en: 'Unused gift, three brightness levels.', ko: '미사용 선물, 3단계 밝기.' } },
+  { id: 'c11', shipFee: 4000, type: 'item', cat: 'fashion', cond: 'used', art: ['shirt', '#3f6e8c', '#e9dcc3'], en: 'Winter wool coat, size M', ko: '겨울 울 코트, M 사이즈', area: 'Seodaemun-gu', gu: 'Seodaemun-gu', deliv: ['meet', 'ship'], km: 1.4, price: 55000, nego: true, seller: 'Lucía', rep: 4.8, status: 'available', d: { en: 'Worn one winter, dry-cleaned.', ko: '한 겨울 착용, 드라이클리닝 완료.' } },
+  { id: 'c12', shipFee: 0, type: 'item', cat: 'electronics', cond: 'new', art: ['phone', '#e9dcc3', '#2e7d6b'], en: 'Wireless earbuds, sealed', ko: '무선 이어폰, 미개봉', area: 'Gangnam-gu', gu: 'Gangnam-gu', deliv: ['ship'], km: 5.1, price: 45000, nego: false, seller: 'Hyejin', rep: 4.6, status: 'sold', d: { en: 'Duplicate gift, never opened.', ko: '중복 선물, 미개봉.' } },
   { id: 'c8', type: 'service', cat: 'services', art: ['chat', '#2e7d6b', '#ee6f57'], en: 'English & Spanish conversation lessons', ko: '영어·스페인어 회화 수업', area: 'Online / Mapo-gu', gu: 'Mapo-gu', deliv: ['online', 'onsite'], days: ['Mon', 'Wed', 'Sat'], km: 1.0, price: 30000, per: { en: 'per hour', ko: '시간당' }, nego: false, seller: 'Valentina', rep: 5.0, status: 'available', d: { en: 'Relaxed conversation classes for all levels, online or in a café.', ko: '모든 레벨을 위한 편안한 회화 수업, 온라인 또는 카페에서.' } },
   { id: 'c9', type: 'service', cat: 'services', art: ['truck', '#d9993f', '#2e7d6b'], en: 'Small moving help with van', ko: '소형 이사 도움 (밴 포함)', area: 'Seoul (all)', gu: 'all', deliv: ['onsite'], days: ['Sat', 'Sun'], km: 4.0, price: 80000, per: { en: 'per move', ko: '1회' }, nego: true, seller: 'Minho', rep: 4.7, status: 'available', d: { en: 'Two people and a van, up to 3 hours.', ko: '2인과 밴, 최대 3시간.' } },
   { id: 'c10', type: 'service', cat: 'services', art: ['tools', '#7fb2c9', '#3b3f46'], en: 'Phone screen repair', ko: '휴대폰 액정 수리', area: 'Yongsan-gu', gu: 'Yongsan-gu', deliv: ['onsite'], days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], km: 3.0, price: 45000, per: { en: 'from', ko: '부터' }, nego: false, seller: 'FixIt Joon', rep: 4.8, status: 'available', d: { en: 'Same-day repair for most models.', ko: '대부분 모델 당일 수리.' } },
@@ -123,21 +123,36 @@ PG.c2c = [
 /* ---------- Perfiles de tiendas (Wholesale y Retail). Datos de ejemplo ---------- */
 PG.stores = {
   'Río Verde Imports': { since: 2021, area: 'Yongsan-gu, Seoul', kind: { en: 'Importer', ko: '수입업체' } },
-  'Mediterra Trading': { since: 2019, area: 'Gangnam-gu, Seoul', kind: { en: 'Importer & distributor', ko: '수입·유통업체' } },
-  'Spice Route Co.': { since: 2020, area: 'Guro-gu, Seoul', kind: { en: 'Importer', ko: '수입업체' } },
+  'Mediterra Trading': { since: 2019, area: 'Gangnam-gu, Seoul', kind: { en: 'Importer & distributor', ko: '수입·유통업체' } , ship: { fee: 3000, over: 30000, days: '1–3' } },
+  'Spice Route Co.': { since: 2020, area: 'Guro-gu, Seoul', kind: { en: 'Importer', ko: '수입업체' } , ship: { fee: 3000, over: 30000, days: '2–3' } },
   'Siam Pantry Wholesale': { since: 2022, area: 'Ansan, Gyeonggi', kind: { en: 'Distributor', ko: '유통업체' } },
-  'Café Sul Exporters': { since: 2018, area: 'Busan', kind: { en: 'Roaster & exporter', ko: '로스터·수출업체' } },
-  'Maíz y Más': { since: 2023, area: 'Itaewon, Seoul', kind: { en: 'Manufacturer', ko: '제조업체' } },
+  'Café Sul Exporters': { since: 2018, area: 'Busan', kind: { en: 'Roaster & exporter', ko: '로스터·수출업체' } , ship: { fee: 3000, over: 30000, days: '1–2' } },
+  'Maíz y Más': { since: 2023, area: 'Itaewon, Seoul', kind: { en: 'Manufacturer', ko: '제조업체' } , ship: { fee: 3000, over: 25000, days: '1–2' } },
   'GreenPack Korea': { since: 2017, area: 'Incheon', kind: { en: 'Manufacturer', ko: '제조업체' } },
   'Klinge Pro Supply': { since: 2020, area: 'Seocho-gu, Seoul', kind: { en: 'Distributor', ko: '유통업체' } },
   'Uji Leaf Partners': { since: 2021, area: 'Jongno-gu, Seoul', kind: { en: 'Importer', ko: '수입업체' } },
-  'Pangea Market': { since: 2026, area: 'Mapo-gu, Seoul', kind: { en: 'Pangea’s own store', ko: '판게아 직영 스토어' } },
-  'Choco Atelier': { since: 2022, area: 'Seongsu, Seoul', kind: { en: 'Store', ko: '스토어' } },
-  'Cape Leaf': { since: 2023, area: 'Mapo-gu, Seoul', kind: { en: 'Store', ko: '스토어' } },
-  'Maison Lumière': { since: 2021, area: 'Hannam, Seoul', kind: { en: 'Store', ko: '스토어' } },
-  'Barro Studio': { since: 2022, area: 'Yeonnam, Seoul', kind: { en: 'Store', ko: '스토어' } },
-  'Southern Knits': { since: 2020, area: 'Gangnam-gu, Seoul', kind: { en: 'Store', ko: '스토어' } },
-  'Atlas Naturals': { since: 2021, area: 'Itaewon, Seoul', kind: { en: 'Store', ko: '스토어' } }
+  'Pangea Market': { since: 2026, area: 'Mapo-gu, Seoul', kind: { en: 'Pangea’s own store', ko: '판게아 직영 스토어' } , ship: { fee: 0, over: null, days: '1–2' } },
+  'Choco Atelier': { since: 2022, area: 'Seongsu, Seoul', kind: { en: 'Store', ko: '스토어' } , ship: { fee: 3000, over: 20000, days: '1–2' } },
+  'Cape Leaf': { since: 2023, area: 'Mapo-gu, Seoul', kind: { en: 'Store', ko: '스토어' } , ship: { fee: 3000, over: 30000, days: '2–3' } },
+  'Maison Lumière': { since: 2021, area: 'Hannam, Seoul', kind: { en: 'Store', ko: '스토어' } , ship: { fee: 3500, over: 40000, days: '2–3' } },
+  'Barro Studio': { since: 2022, area: 'Yeonnam, Seoul', kind: { en: 'Store', ko: '스토어' } , ship: { fee: 3000, over: 30000, days: '2–4' } },
+  'Southern Knits': { since: 2020, area: 'Gangnam-gu, Seoul', kind: { en: 'Store', ko: '스토어' } , ship: { fee: 0, over: null, days: '1–2' } },
+  'Atlas Naturals': { since: 2021, area: 'Itaewon, Seoul', kind: { en: 'Store', ko: '스토어' } , ship: { fee: 3000, over: 25000, days: '1–2' } }
+};
+
+/* ---------- Reseñas de ejemplo de tiendas y vendedores (inventadas) ---------- */
+const R = (who, stars, date, en, ko, prod) => ({ who, stars, date, en, ko, prod, verified: true });
+PG.reviews = {
+  'Pangea Market': [R('Sofía R.', 5, '2026-11-28', 'The alfajores arrived in two days and tasted just like home. Free shipping was a nice bonus!', '알파호르가 이틀 만에 왔고 고향 맛 그대로였어요. 무료 배송도 좋았어요!', 'r1'), R('Jun-ho P.', 5, '2026-11-19', 'Well packed, nothing broken. Will order again for the office.', '포장이 꼼꼼해서 깨진 게 없었어요. 사무실용으로 또 주문할게요.', 'r1'), R('Emma L.', 4, '2026-11-02', 'Great taste, a bit sweet for me. Delivery was fast.', '맛있지만 저한테는 조금 달아요. 배송은 빨랐어요.', 'r1')],
+  'Mediterra Trading': [R('Restaurant Olivo', 5, '2026-11-25', 'We buy the 5 L tins every month. Consistent quality and the volume price really helps.', '매달 5L 캔을 구매해요. 품질이 일정하고 수량별 가격이 정말 도움이 돼요.', 'w2'), R('Minji K.', 4, '2026-11-14', 'The rigatoni is excellent. Shipping took 3 days.', '리가토니가 훌륭해요. 배송은 3일 걸렸어요.', 'r4'), R('Carlos M.', 5, '2026-10-30', 'Answered my quote request in minutes.', '견적 요청에 몇 분 만에 답해줬어요.', 'w2')],
+  'Choco Atelier': [R('Hana S.', 5, '2026-11-21', 'Rich and not too sweet. Arrived with an ice pack.', '진하고 너무 달지 않아요. 아이스팩과 함께 왔어요.', 'r2'), R('Tom W.', 4, '2026-11-08', 'Very good chocolate. I added a second bar to get free shipping.', '아주 좋은 초콜릿이에요. 무료 배송을 받으려고 하나 더 담았어요.', 'r2')],
+  'Río Verde Imports': [R('Café Montevideo Seoul', 5, '2026-11-20', 'Real yerba with stems, like in Uruguay. Our customers love it.', '우루과이처럼 줄기가 있는 진짜 예르바예요. 손님들이 좋아해요.', 'w1'), R('Latino Market Itaewon', 4, '2026-10-27', 'Good price from 100 bags. Delivery took a week.', '100팩부터 가격이 좋아요. 배송은 일주일 걸렸어요.', 'w1')],
+  'Maíz y Más': [R('Taco Lab', 5, '2026-11-24', 'Tortillas arrived frozen and in perfect shape.', '토르티야가 냉동 상태로 완벽하게 도착했어요.', 'w6'), R('Daniel P.', 4, '2026-11-11', 'The habanero sauce is seriously hot. Love it.', '하바네로 소스가 정말 매워요. 최고예요.', 'r3')],
+  'Atlas Naturals': [R('Yuna C.', 5, '2026-11-26', 'Pure argan oil, my hair feels great. Free shipping too.', '순수 아르간 오일이라 머릿결이 좋아졌어요. 무료 배송도 돼요.', 'r11'), R('Grace H.', 4, '2026-11-05', 'Nice hand cream, light smell.', '향이 은은한 좋은 핸드크림이에요.', 'r12')],
+  'GreenPack Korea': [R('Bibimbap House', 5, '2026-11-18', 'Strong containers and free delivery. Saved us a lot.', '튼튼한 용기에 무료 배송까지. 많이 절약했어요.', 'w7')],
+  'Lucía': [R('Minseo', 5, '2026-11-23', 'The books were brand new, exactly as described. Friendly seller.', '설명대로 새 책이었어요. 친절한 판매자예요.', 'c4'), R('Ji-ho', 5, '2026-11-09', 'Shipped the same day.', '당일 발송해줬어요.', 'c4')],
+  'Valentina': [R('Seo-yeon', 5, '2026-11-27', 'Super fun Spanish class, very patient.', '아주 재밌는 스페인어 수업, 정말 친절해요.', 'c8'), R('Kevin', 5, '2026-11-12', 'Helped me prepare for a job interview in English.', '영어 면접 준비를 도와줬어요.', 'c8')],
+  'Jiwoo': [R('Hyun', 5, '2026-11-15', 'Phone like new, met at the station as agreed.', '폰이 새것 같았고 약속대로 역에서 만났어요.', 'c1')]
 };
 
 PG.origins = { UY: ['Uruguay', '우루과이'], IT: ['Italy', '이탈리아'], IN: ['India', '인도'], TH: ['Thailand', '태국'], BR: ['Brazil', '브라질'], MX: ['Mexico', '멕시코'], KR: ['Korea', '한국'], DE: ['Germany', '독일'], JP: ['Japan', '일본'], BE: ['Belgium', '벨기에'], ZA: ['South Africa', '남아프리카'], FR: ['France', '프랑스'], PT: ['Portugal', '포르투갈'], NZ: ['New Zealand', '뉴질랜드'], MA: ['Morocco', '모로코'], GH: ['Ghana', '가나'] };

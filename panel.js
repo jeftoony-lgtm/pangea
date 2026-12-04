@@ -22,6 +22,8 @@ const TX = {
     details: 'Details', save: 'Save changes', saved: 'Changes saved ✓', create: 'Create product', created: 'Product created. Now add photos 📷', where: 'Where it goes', nameEn: 'Name (English)', nameKo: 'Name (Korean, optional)', category: 'Category', seller: 'Store / supplier', sellerC2C: 'Seller (name)', price: 'Price (₩)', origin: 'Origin (country code, e.g. UY, KR)', unit: 'Unit (e.g. box, bag)', unitKo: 'Unit (Korean, optional)', tiers: 'Volume prices', tiersHelp: 'From how many units each price applies. The first row is the minimum order.', fromQty: 'From (units)', unitPrice: 'Price per unit (₩)', lead: 'Delivery (days, e.g. 5–7)', stock: 'Stock', free: 'Free shipping', isNewItem: 'It is new (otherwise used)', nego: 'Negotiable price', status: 'Status', area: 'Area', allSeoul: 'All of Seoul', how: 'How', meet: 'Meet in person', ship: 'Shipping', online: 'Online', onsite: 'In person', days: 'Available days', per: 'Price unit (e.g. per hour)', descEn: 'Description (English)', descKo: 'Description (Korean, optional)', foodData: 'Food information', ing: 'Ingredients', al: 'Allergens (or “None declared”)', store: 'Storage', shelf: 'Best before (e.g. 12 months)', korean: 'Korean', noFood: 'Food can’t be sold in Community.', afterCreate: 'After creating it, add photos.',
     dangerTitle: 'Delete', delSample: 'Delete from the site', delSampleHelp: 'It is one of the sample products: it is hidden and can be restored later.', delNew: 'Delete permanently', confirmDel: 'Delete this product and its photos?', confirmPhoto: 'Delete this photo?', deletedOk: 'Product deleted', restoredOk: 'Product restored ✓', original: 'Back to the original', originalHelp: 'Undo all the changes made to this sample product.', confirmOriginal: 'Undo all the changes to this product?',
     storesHelp: 'Tap a store to change its logo, edit its information or manage its products.', products: 'products', logo: 'Logo or photo', changeLogo: 'Change', uploadLogo: 'Upload photo', removeLogo: 'Remove', confirmLogo: 'Remove the photo of this store?', logoOk: 'Store photo ready ✓', logoRemoved: 'Photo removed', info: 'Store information', kind: 'Type of business (e.g. Importer)', location: 'Location (e.g. Mapo-gu, Seoul)', since: 'On Pangea since (year)', storeProducts: 'Products of this store', addHere: '＋ Add a product to this store', edit: 'Edit', available: 'Available', reserved: 'Reserved', sold: 'Sold',
+    tPromo: '🏷 Promotions', promoHelp: 'Turn on a sale for the whole site: a banner with a countdown appears at the top, products show the discount and the cart charges the sale price.', noPromo: 'No promotion', pBf: '🖤 Black Friday', pWeek: '🏷 Discount Week', pct: 'Discount (%)', ends: 'Ends (Seoul time)', scope: 'Applies to', scopeRetail: 'Retail only', scopeAll: 'Retail and Wholesale', activate: 'Turn on', turnOff: 'Turn off', promoOn: 'Promotion on ✓', promoOff: 'Promotion off', promoNow: 'Now active: {name} −{pct}% until {hasta}', promoNone: 'No promotion is active.',
+    shipPolicy: 'Shipping (Retail)', shipFee: 'Shipping cost per order (₩, 0 = always free)', shipOver: 'Free on orders over (₩, empty = never)', shipDays: 'Delivery time (days, e.g. 1–2)', freeB2B: 'Free delivery', shipC2C: 'Shipping cost (₩, 0 = free shipping)',
   },
   ko: {
     title: '팀 패널', sub: '사진을 올리고 상품과 스토어를 관리하세요.', user: '아이디', pass: '비밀번호', signIn: '로그인', signOut: '로그아웃', hello: '안녕하세요', waking: '서버를 깨우는 중… 처음에는 최대 1분 걸릴 수 있어요.', noServer: '서버에 연결할 수 없어요.', notSet: '패널 서버가 아직 설정되지 않았어요.',
@@ -30,6 +32,8 @@ const TX = {
     details: '상세 정보', save: '저장', saved: '저장했어요 ✓', create: '상품 만들기', created: '상품을 만들었어요. 이제 사진을 올려주세요 📷', where: '어디에 올릴까요', nameEn: '이름 (영어)', nameKo: '이름 (한국어, 선택)', category: '카테고리', seller: '스토어 / 공급업체', sellerC2C: '판매자 이름', price: '가격 (₩)', origin: '원산지 (국가 코드, 예: UY, KR)', unit: '단위 (영어, 예: box, bag)', unitKo: '단위 (한국어, 선택)', tiers: '수량별 가격', tiersHelp: '몇 개부터 각 가격이 적용되는지. 첫 줄이 최소 주문 수량이에요.', fromQty: '부터 (개)', unitPrice: '단가 (₩)', lead: '배송 (일, 예: 5–7)', stock: '재고', free: '무료 배송', isNewItem: '새 상품 (아니면 중고)', nego: '가격 협상 가능', status: '상태', area: '지역', allSeoul: '서울 전체', how: '방식', meet: '직거래', ship: '택배', online: '온라인', onsite: '대면', days: '가능한 요일', per: '가격 단위 (영어, 예: per hour)', descEn: '설명 (영어)', descKo: '설명 (한국어, 선택)', foodData: '식품 정보', ing: '원재료', al: '알레르기 (없으면 “None declared”)', store: '보관 방법', shelf: '소비기한 (예: 12 months)', korean: '한국어', noFood: '커뮤니티에서는 음식을 판매할 수 없어요.', afterCreate: '만든 다음 사진을 올려주세요.',
     dangerTitle: '삭제', delSample: '사이트에서 삭제', delSampleHelp: '예시 상품이라서 숨겨지고, 나중에 복원할 수 있어요.', delNew: '완전히 삭제', confirmDel: '이 상품과 사진을 삭제할까요?', confirmPhoto: '이 사진을 삭제할까요?', deletedOk: '상품을 삭제했어요', restoredOk: '상품을 복원했어요 ✓', original: '원래대로 되돌리기', originalHelp: '이 예시 상품에 한 모든 수정을 취소해요.', confirmOriginal: '이 상품의 모든 수정을 취소할까요?',
     storesHelp: '스토어를 누르면 로고 변경, 정보 수정, 상품 관리를 할 수 있어요.', products: '개 상품', logo: '로고 또는 사진', changeLogo: '변경', uploadLogo: '사진 올리기', removeLogo: '삭제', confirmLogo: '이 스토어의 사진을 삭제할까요?', logoOk: '스토어 사진을 올렸어요 ✓', logoRemoved: '사진을 삭제했어요', info: '스토어 정보', kind: '업종 (영어, 예: Importer)', location: '위치 (예: Mapo-gu, Seoul)', since: '판게아 가입 연도', storeProducts: '이 스토어의 상품', addHere: '＋ 이 스토어에 상품 추가', edit: '수정', available: '판매 중', reserved: '예약 중', sold: '판매 완료',
+    tPromo: '🏷 프로모션', promoHelp: '사이트 전체 할인을 켜요. 맨 위에 남은 시간이 보이는 배너가 나오고, 상품에 할인이 표시되며 장바구니는 할인 가격으로 계산해요.', noPromo: '프로모션 없음', pBf: '🖤 블랙 프라이데이', pWeek: '🏷 할인 주간', pct: '할인율 (%)', ends: '종료 (서울 시간)', scope: '적용 범위', scopeRetail: '소매만', scopeAll: '소매와 도매', activate: '켜기', turnOff: '끄기', promoOn: '프로모션을 켰어요 ✓', promoOff: '프로모션을 껐어요', promoNow: '진행 중: {name} −{pct}% ({hasta}까지)', promoNone: '진행 중인 프로모션이 없어요.',
+    shipPolicy: '배송 (소매)', shipFee: '주문당 배송비 (₩, 0 = 항상 무료)', shipOver: '무료 배송 기준 금액 (₩, 비우면 없음)', shipDays: '배송 기간 (일, 예: 1–2)', freeB2B: '무료 배송', shipC2C: '배송비 (₩, 0 = 무료 배송)',
   },
 };
 const tp = (k, v = {}) => Object.entries(v).reduce((s, [a, b]) => s.replace('{' + a + '}', b), (TX[S.lang] || TX.en)[k] ?? TX.en[k] ?? k);
@@ -92,8 +96,8 @@ V.admin = () => {
     <p class="muted" style="text-align:center;margin-top:6px">${tp('sub')}</p>
     <label for="au">${tp('user')}</label><input id="au" autocomplete="username" autocapitalize="none" required><label for="ac">${tp('pass')}</label><input id="ac" type="password" autocomplete="current-password" required>
     <button class="btn block" style="margin-top:16px">${tp('signIn')}</button></form></div>`;
-  const tabs = [['prods', tp('tProds')], ['nuevo', tp('tNew')], ['tiendas', tp('tStores')]];
-  const cuerpo = P.tab === 'prods' ? (P.prod ? producto(P.prod) : lista()) : P.tab === 'nuevo' ? `<div class="panel">${formProducto(null, P.modo)}</div>` : P.tienda ? tienda(P.tienda) : tiendas();
+  const tabs = [['prods', tp('tProds')], ['nuevo', tp('tNew')], ['tiendas', tp('tStores')], ['promo', tp('tPromo')]];
+  const cuerpo = P.tab === 'prods' ? (P.prod ? producto(P.prod) : lista()) : P.tab === 'nuevo' ? `<div class="panel">${formProducto(null, P.modo)}</div>` : P.tab === 'promo' ? ofertas() : P.tienda ? tienda(P.tienda) : tiendas();
   return `<div class="wrap band"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h1 style="font-size:clamp(28px,4vw,40px)">${tp('title')}</h1><p class="muted">${esc(yo?.n || '')}</p></div><button class="btn ghost sm" data-adm="salir">${tp('signOut')}</button></div>
     <div class="tabsbar">${tabs.map(([k, n]) => `<button class="pill" data-adm="tab" data-v="${k}" aria-pressed="${P.tab === k}">${n}</button>`).join('')}</div>${cuerpo}</div>`;
 };
@@ -147,12 +151,12 @@ function formProducto(p, m) {
     ${m === 'b2b' ? `<div class="grid2">${campo('unit', tp('unit'), v('unit.en', 'box'), 'required maxlength="20"')}${campo('unitKo', tp('unitKo'), v('unit.ko'), 'maxlength="20"')}</div>
       <h3 style="margin-top:16px">${tp('tiers')}</h3><p class="small muted">${tp('tiersHelp')}</p>
       ${filas.map((t, i) => `<div class="grid2">${campo('tq' + i, tp('fromQty'), esc(t[0] ?? ''), 'type="number" min="1" inputmode="numeric"' + (i ? '' : ' required'))}${campo('tp' + i, tp('unitPrice'), esc(t[1] ?? ''), 'type="number" min="0" inputmode="numeric"' + (i ? '' : ' required'))}</div>`).join('')}
-      <div class="grid2">${campo('origin', tp('origin'), v('origin'), 'maxlength="2"')}${campo('lead', tp('lead'), v('lead', '5–7'), 'maxlength="10"')}</div>${campo('stock', tp('stock'), v('stock', '100'), 'type="number" min="0"')}` : ''}
+      <div class="grid2">${campo('origin', tp('origin'), v('origin'), 'maxlength="2"')}${campo('lead', tp('lead'), v('lead', '5–7'), 'maxlength="10"')}</div>${campo('stock', tp('stock'), v('stock', '100'), 'type="number" min="0"')}<label class="check"><input type="checkbox" id="np-free" ${on(p?.free)}> ${tp('freeB2B')}</label>` : ''}
     ${m === 'b2c' ? `<div class="grid2">${campo('price', tp('price'), v('price'), 'type="number" min="0" required')}${campo('origin', tp('origin'), v('origin'), 'maxlength="2"')}</div><label class="check"><input type="checkbox" id="np-free" ${on(p?.free)}> ${tp('free')}</label>` : ''}
     ${m === 'c2c' ? `<div class="grid2">${campo('price', tp('price'), v('price'), 'type="number" min="0" required')}<div><label for="np-gu">${tp('area')}</label><select id="np-gu"><option value="all" ${p?.gu === 'all' ? 'selected' : ''}>${tp('allSeoul')}</option>${[...new Set([...GUS, p?.gu].filter((x) => x && x !== 'all'))].map((g) => `<option ${(p?.gu || 'Mapo-gu') === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div></div>
       ${campo('area', tp('area') + ' (text)', v('area', p?.gu === 'all' ? 'Seoul (all)' : p?.gu || 'Mapo-gu'), 'maxlength="40"')}
       <div class="grid2"><div><label for="np-status">${tp('status')}</label><select id="np-status">${['available', 'reserved', 'sold'].map((s) => `<option value="${s}" ${(p?.status || 'available') === s ? 'selected' : ''}>${tp(s)}</option>`).join('')}</select></div><div id="npPer" ${esServ ? '' : 'hidden'}>${campo('per', tp('per'), v('per.en'), 'maxlength="20"')}</div></div>
-      <div id="npItem" ${esServ ? 'hidden' : ''}><label class="check"><input type="checkbox" id="np-new" ${on(p?.cond === 'new')}> ${tp('isNewItem')}</label><label>${tp('how')}</label><div class="pills">${cb('dItem', 'meet', tp('meet'), deliv.includes('meet'))}${cb('dItem', 'ship', tp('ship'), deliv.includes('ship'))}</div></div>
+      <div id="npItem" ${esServ ? 'hidden' : ''}><label class="check"><input type="checkbox" id="np-new" ${on(p?.cond === 'new')}> ${tp('isNewItem')}</label><label>${tp('how')}</label><div class="pills">${cb('dItem', 'meet', tp('meet'), deliv.includes('meet'))}${cb('dItem', 'ship', tp('ship'), deliv.includes('ship'))}</div>${campo('shipFee', tp('shipC2C'), v('shipFee', '0'), 'type="number" min="0" step="500"')}</div>
       <div id="npServ" ${esServ ? '' : 'hidden'}><label>${tp('how')}</label><div class="pills">${cb('dServ', 'onsite', tp('onsite'), deliv.includes('onsite'))}${cb('dServ', 'online', tp('online'), deliv.includes('online'))}</div><label>${tp('days')}</label><div class="pills">${Object.keys(PG.dayNames).map((d) => cb('day', d, PG.dayNames[d][S.lang === 'ko' ? 1 : 0], days.includes(d))).join('')}</div></div>
       <label class="check"><input type="checkbox" id="np-nego" ${on(p?.nego)}> ${tp('nego')}</label><p class="small muted">${tp('noFood')}</p>` : ''}
     ${area('den', tp('descEn'), v('d.en'))}${area('dko', tp('descKo'), v('d.ko'))}
@@ -162,18 +166,28 @@ function formProducto(p, m) {
 function leerForm(f) {
   const g = (id) => $('#np-' + id, f)?.value ?? '', ck = (id) => Boolean($('#np-' + id, f)?.checked), m = f.dataset.modo, cat = g('cat'), marcados = (n) => [...f.querySelectorAll(`[name=${n}]:checked`)].map((x) => x.value);
   const b = { modo: m, cat, en: g('en'), ko: g('ko'), seller: g('seller'), den: g('den'), dko: g('dko') };
-  if (m === 'b2b') Object.assign(b, { unit: g('unit'), unitKo: g('unitKo'), tiers: [0, 1, 2, 3].map((i) => [g('tq' + i), g('tp' + i)]).filter((t) => t[0] !== '' || t[1] !== ''), origin: g('origin'), lead: g('lead'), stock: g('stock') });
+  if (m === 'b2b') Object.assign(b, { free: ck('free'), unit: g('unit'), unitKo: g('unitKo'), tiers: [0, 1, 2, 3].map((i) => [g('tq' + i), g('tp' + i)]).filter((t) => t[0] !== '' || t[1] !== ''), origin: g('origin'), lead: g('lead'), stock: g('stock') });
   if (m === 'b2c') Object.assign(b, { price: g('price'), origin: g('origin'), free: ck('free') });
-  if (m === 'c2c') { const serv = cat === 'services'; Object.assign(b, { price: g('price'), gu: g('gu'), area: g('area') || g('gu'), status: g('status'), nego: ck('nego'), cond: ck('new') ? 'new' : 'used', deliv: marcados(serv ? 'dServ' : 'dItem'), days: serv ? marcados('day') : undefined, per: serv ? g('per') : undefined }); }
+  if (m === 'c2c') { const serv = cat === 'services'; Object.assign(b, { price: g('price'), gu: g('gu'), area: g('area') || g('gu'), status: g('status'), nego: ck('nego'), cond: ck('new') ? 'new' : 'used', deliv: marcados(serv ? 'dServ' : 'dItem'), shipFee: serv ? undefined : g('shipFee'), days: serv ? marcados('day') : undefined, per: serv ? g('per') : undefined }); }
   if (['food', 'snacks'].includes(cat) && m !== 'c2c') for (const k of ['ing', 'al', 'store', 'shelf']) { b[k] = g(k); b[k + 'Ko'] = g(k + 'Ko'); }
   return b;
 }
 
+function ofertas() {
+  const x = PG.extra.promo, activa = x && Date.parse(x.hasta + ':00+09:00') > Date.now();
+  const en7 = new Date(Date.now() + 7 * 864e5 + 9 * 36e5).toISOString().slice(0, 10) + 'T23:59';
+  return `<form class="panel" id="admPromo"><p class="muted">${tp('promoHelp')}</p>
+    <p style="margin-top:12px"><b>${activa ? tp('promoNow', { name: tp(x.tipo === 'bf' ? 'pBf' : 'pWeek'), pct: x.pct, hasta: x.hasta.replace('T', ' ') }) : tp('promoNone')}</b></p>
+    <div class="pills" style="margin-top:12px">${[['bf', tp('pBf')], ['week', tp('pWeek')]].map(([k, n]) => `<label class="check" style="margin:4px 14px 4px 0"><input type="radio" name="ptipo" value="${k}" ${(activa ? x.tipo : 'bf') === k ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+    <div class="grid2"><div><label for="pr-pct">${tp('pct')}</label><input id="pr-pct" type="number" min="5" max="70" value="${activa ? x.pct : 20}"></div><div><label for="pr-hasta">${tp('ends')}</label><input id="pr-hasta" type="datetime-local" value="${activa ? x.hasta : en7}"></div></div>
+    <label for="pr-alc">${tp('scope')}</label><select id="pr-alc"><option value="retail" ${activa && x.alcance === 'all' ? '' : 'selected'}>${tp('scopeRetail')}</option><option value="all" ${activa && x.alcance === 'all' ? 'selected' : ''}>${tp('scopeAll')}</option></select>
+    <div class="actions"><button class="btn">${tp('activate')}</button>${activa ? `<button type="button" class="btn ghost" data-adm="promooff">${tp('turnOff')}</button>` : ''}</div></form>`;
+}
 function tiendas() {
   return `<p class="muted">${tp('storesHelp')}</p>${tiendasTodas().map((n) => { const f = PG.extra.tiendas[n], k = todos().filter((p) => p.seller === n).length; return `<button class="rowcard adm-row" data-adm="tienda" data-n="${esc(n)}" style="width:100%;text-align:left;cursor:pointer"><span class="adm-th">${f ? `<img src="${fotoUrl(f, true)}" alt="" style="width:100%;height:100%;object-fit:cover">` : '🏪'}</span><span style="flex:1"><b>${esc(n)}</b><br><span class="small muted">${k} ${tp('products')}${PG.extra.infoTiendas[n] ? ' · ' + tp('isEdited') : ''}</span></span><span aria-hidden="true">→</span></button>`; }).join('')}`;
 }
 function tienda(n) {
-  const f = PG.extra.tiendas[n], info = X.infoDe(n) || {}, prods = todos().filter((p) => p.seller === n);
+  const f = PG.extra.tiendas[n], info = X.infoDe(n) || {}, env = X.envioDe(n), prods = todos().filter((p) => p.seller === n);
   const c = (id, label, val, attrs = '') => `<div><label for="st-${id}">${label}</label><input id="st-${id}" value="${esc(val ?? '')}" ${attrs}></div>`;
   return `<nav class="crumbs"><button class="btn ghost sm" data-adm="tiendas">${tp('backStores')}</button></nav>
     <div class="panel"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="adm-th" style="width:84px;height:84px">${f ? `<img src="${fotoUrl(f, true)}" alt="" style="width:100%;height:100%;object-fit:cover">` : '🏪'}</span>
@@ -182,6 +196,7 @@ function tienda(n) {
     <form class="panel" id="admTienda" data-n="${esc(n)}" style="margin-top:16px"><h2 style="font-size:22px">${tp('info')}</h2>
       <div class="grid2">${c('kind', tp('kind'), info.kind?.en, 'maxlength="40"')}${c('kindKo', tp('kind') + ' · ' + tp('korean'), info.kind?.ko, 'maxlength="40"')}</div>
       <div class="grid2">${c('area', tp('location'), info.area, 'maxlength="60"')}${c('since', tp('since'), info.since, 'type="number" min="1900" max="2100"')}</div>
+      <h3 style="margin-top:16px">🚚 ${tp('shipPolicy')}</h3><div class="grid2">${c('shipFee', tp('shipFee'), env.fee, 'type="number" min="0"')}${c('shipOver', tp('shipOver'), env.over ?? '', 'type="number" min="0"')}</div>${c('shipDays', tp('shipDays'), env.days, 'maxlength="10"')}
       <label for="st-d">${tp('descEn')}</label><textarea id="st-d" maxlength="500">${esc(info.d?.en ?? '')}</textarea><label for="st-dKo">${tp('descKo')}</label><textarea id="st-dKo" maxlength="500">${esc(info.d?.ko ?? '')}</textarea>
       <div class="actions"><button class="btn">${tp('save')}</button></div></form>
     <div class="panel" style="margin-top:16px"><h2 style="font-size:22px">${tp('storeProducts')} <span class="muted small">(${prods.length})</span></h2>
@@ -209,6 +224,7 @@ document.addEventListener('click', (e) => {
   if (a === 'nmodo') { P.modo = b.dataset.v; return render(true); }
   if (a === 'borrar') { if (!confirm(tp('confirmDel'))) return; return hacer(async () => { await api('DELETE', '/api/productos/' + b.dataset.id); P.prod = null; await refrescar(); }, tp('deletedOk')); }
   if (a === 'original') { if (b.dataset.c && !confirm(tp('confirmOriginal'))) return; return hacer(async () => { await api('POST', `/api/productos/${b.dataset.id}/original`); await refrescar(); }, tp('restoredOk')); }
+  if (a === 'promooff') return hacer(async () => { await api('PUT', '/api/promo', {}); await refrescar(); }, tp('promoOff'));
   if (a === 'tsacar') { if (!confirm(tp('confirmLogo'))) return; return hacer(async () => { await api('PUT', '/api/tiendas/' + encodeURIComponent(b.dataset.n), {}); await refrescar(); }, tp('logoRemoved')); }
 });
 document.addEventListener('change', (e) => {
@@ -227,10 +243,14 @@ document.addEventListener('submit', async (e) => {
     const id = f.dataset.id, body = leerForm(f);
     hacer(async () => { const r = id ? await api('PUT', '/api/productos/' + id, body) : await api('POST', '/api/productos', body); await refrescar(); if (!id) { P.tab = 'prods'; P.prod = r.id; P.paraTienda = null; window.scrollTo(0, 0); } }, id ? tp('saved') : tp('created'));
   }
+  if (f.id === 'admPromo') {
+    e.preventDefault(); e.stopImmediatePropagation();
+    hacer(async () => { await api('PUT', '/api/promo', { tipo: f.querySelector('[name=ptipo]:checked')?.value, pct: $('#pr-pct').value, hasta: $('#pr-hasta').value, alcance: $('#pr-alc').value }); await refrescar(); }, tp('promoOn'));
+  }
   if (f.id === 'admTienda') {
     e.preventDefault(); e.stopImmediatePropagation();
     const g = (k) => $('#st-' + k, f)?.value ?? '';
-    hacer(async () => { await api('PUT', `/api/tiendas/${encodeURIComponent(f.dataset.n)}/datos`, { kind: g('kind'), kindKo: g('kindKo'), area: g('area'), since: g('since'), d: g('d'), dKo: g('dKo') }); await refrescar(); }, tp('saved'));
+    hacer(async () => { await api('PUT', `/api/tiendas/${encodeURIComponent(f.dataset.n)}/datos`, { kind: g('kind'), kindKo: g('kindKo'), area: g('area'), since: g('since'), d: g('d'), dKo: g('dKo'), shipFee: g('shipFee'), shipOver: g('shipOver'), shipDays: g('shipDays') }); await refrescar(); }, tp('saved'));
   }
 }, true);
 
