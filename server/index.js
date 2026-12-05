@@ -61,7 +61,7 @@ const quien = (req) => { const s = leerSesion((req.headers.authorization || "").
 /* ---------- el catálogo: un JSON en Cloudinary ----------
    { fotos: { idProducto: [foto] }, nuevos: [producto], cambios: { idEjemplo: producto }, ocultos: [idEjemplo],
      tiendas: { nombre: foto }, infoTiendas: { nombre: { kind, area, since, d } } }  · foto = { id, v, ancho, alto, por, ts } */
-const VACIO = () => ({ fotos: {}, nuevos: [], cambios: {}, ocultos: [], tiendas: {}, infoTiendas: {} });
+const VACIO = () => ({ fotos: {}, nuevos: [], cambios: {}, ocultos: [], tiendas: {}, infoTiendas: {}, resenas: [] });
 let catalogo = null, fila = Promise.resolve();
 async function cargar() {
   if (catalogo) return catalogo;
@@ -210,6 +210,35 @@ app.put("/api/promo", async (req, res) => {
   const hasta = String(b.hasta ?? ""); if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(hasta) || Date.parse(hasta + ":00+09:00") <= Date.now()) throw fallo(400, "Choose an end date in the future.");
   const promo = { tipo: b.tipo, pct: num(b.pct, 5, 70, "the discount (5 to 70%)"), hasta, alcance: b.alcance === "all" ? "all" : "retail", por: u.u };
   res.json(await cambiar((c) => { c.promo = promo; return promo; }));
+});
+
+/* ---------- reseñas: cualquiera que visita la página puede dejar una (no hace falta cuenta del panel) ----------
+   Se guarda solo un resumen de la llave para borrar: la llave entera la tiene quien la escribió. El equipo puede borrar cualquiera. */
+const resenasIp = new Map();
+const limpio = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+app.post("/api/resenas", async (req, res) => {
+  const ip = req.headers["x-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress, ya = resenasIp.get(ip) ?? 0;
+  if (ya >= 10) throw fallo(429, "You have written many reviews. Please try again later.");
+  const b = req.body ?? {}, stars = Math.round(Number(b.stars)), text = limpio(b.text, 500), store = limpio(b.store, 80), who = limpio(b.who, 40) || "PANGEA shopper", prod = b.prod ? limpio(b.prod, 40) : null;
+  if (!(stars >= 1 && stars <= 5)) throw fallo(400, "Choose from 1 to 5 stars.");
+  if (text.length < 10) throw fallo(400, "Write at least 10 characters.");
+  if (!store) throw fallo(400, "Missing the store.");
+  if (prod && !/^[\w-]+$/.test(prod)) throw fallo(400, "Unknown product.");
+  const llave = randomUUID(), r = { id: "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), store, prod, who, stars, text, date: new Date().toISOString().slice(0, 10), verified: Boolean(b.verified), k: sha1(llave) };
+  await cambiar((c) => { c.resenas = c.resenas || []; c.resenas.push(r); if (c.resenas.length > 2000) c.resenas.shift(); });
+  resenasIp.set(ip, ya + 1); setTimeout(() => resenasIp.set(ip, Math.max(0, (resenasIp.get(ip) ?? 1) - 1)), 60 * 60e3);
+  const { k, ...publica } = r; res.status(201).json({ resena: publica, llave });
+});
+app.delete("/api/resenas/:id", async (req, res) => {
+  let equipo = false; try { quien(req); equipo = true; } catch { /* no es del equipo */ }
+  const llave = String(req.body?.llave ?? "");
+  await cambiar((c) => {
+    const l = c.resenas || [], i = l.findIndex((x) => x.id === req.params.id);
+    if (i < 0) throw fallo(404, "That review no longer exists.");
+    if (!equipo && !(llave && l[i].k === sha1(llave))) throw fallo(403, "You can only delete your own reviews.");
+    l.splice(i, 1);
+  });
+  res.json({ ok: true });
 });
 
 app.get("/", (_req, res) => res.type("text").send("Servidor del panel de PANGEA. La página está en GitHub Pages."));
