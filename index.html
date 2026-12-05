@@ -65,9 +65,9 @@ header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--b
 .ibtn:hover{background:var(--tile)}.ibtn svg{width:22px;height:22px}
 .badge[hidden]{display:none}.badge{position:absolute;top:2px;right:0;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--coral);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
 .lang{position:relative}
-.langmenu{position:absolute;right:0;top:48px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:6px;min-width:180px;display:none}
+.langmenu{position:absolute;right:0;top:48px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:6px;min-width:220px;display:none;z-index:70}
 .langmenu.open{display:block}
-.langmenu button{display:flex;justify-content:space-between;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-weight:700;align-items:center}
+.langmenu button{display:flex;justify-content:space-between;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-weight:700;align-items:center;gap:10px;white-space:nowrap}
 .langmenu button:hover:not([disabled]){background:var(--tile)}.langmenu button[disabled]{opacity:.55;cursor:default}
 .langmenu button[aria-current=true]{color:var(--acc-d)}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
@@ -379,6 +379,8 @@ s.viejo{color:var(--mute);font-size:.72em;font-weight:600;margin-right:2px}.ofer
           <button data-lang="en" role="menuitem">English</button>
           <button data-lang="ko" role="menuitem">한국어</button>
           <button disabled role="menuitem">Español <span class="chip" id="soon"></span></button>
+          <button disabled role="menuitem">Русский <span class="chip soon"></span></button>
+          <button disabled role="menuitem">Монгол хэл <span class="chip soon"></span></button>
         </div></div>
       <a class="ibtn" href="#account" id="accBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 5-7 8-7s7 2 8 7"/></svg><span class="hide-sm" id="accLbl"></span></a>
       <a class="ibtn" href="#cart" id="cartBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11h10.8L21 7H7"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/></svg><span class="badge" id="cartN" hidden>0</span></a>

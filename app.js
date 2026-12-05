@@ -207,7 +207,7 @@ function chrome() {
   cartelPromo();
   $('#q').placeholder = $('#q2').placeholder = t('search');
   $('#langCode').textContent = S.lang === 'ko' ? '한' : 'EN';
-  $('#soon').textContent = t('langSoon');
+  $('#soon').textContent = t('langSoon'); $$('#langMenu .soon').forEach(x => { x.textContent = t('langSoon'); });
   $$('#langMenu [data-lang]').forEach(b => b.setAttribute('aria-current', b.dataset.lang === S.lang));
   $('#accLbl').textContent = S.user ? t('accTitle') : t('signIn');
   const n = S.cart.length; // productos distintos (un pedido mayorista de 20 bolsas cuenta como 1)
