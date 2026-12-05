@@ -20,7 +20,10 @@ const nm = p => (S.lang === 'ko' ? (p.ko || p.en) : p.en);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => '₩' + Math.round(n).toLocaleString('en-US');
 const catName = c => (PG.cats[c] ? PG.cats[c][S.lang === 'ko' ? 1 : 0] : c);
-const orig = c => (PG.origins[c] ? PG.origins[c][S.lang === 'ko' ? 1 : 0] : c);
+/** Nombre del país a partir del código (ET → Ethiopia / 에티오피아), para cualquier país */
+const NOMBRES = {};
+const paisEn = (c, lang) => { if (!c) return ''; c = String(c).toUpperCase(); if (PG.origins[c]) return PG.origins[c][lang === 'ko' ? 1 : 0]; try { return (NOMBRES[lang] ??= new Intl.DisplayNames([lang], { type: 'region' })).of(c) || c; } catch (e) { return c; } };
+const orig = c => paisEn(c, S.lang === 'ko' ? 'ko' : 'en');
 const img = n => `img/${n}.webp`;
 const un = (p, n) => { const u = L(p.unit); return S.lang === 'en' && n !== 1 ? (u.endsWith('x') ? u + 'es' : u + 's') : u; };
 const IMGS = ['pako-thumbs', 'pako-walk-box', 'pako-bags', 'pako-packing', 'pako-wave', 'pako-heart', 'pako-phone', 'pako-support', 'mondo-walk-bags', 'mondo-laptop', 'mondo-present', 'mondo-pallet', 'mondo-tablet', 'mondo-wave', 'mondo-thumbs', 'mondo-sit'];
@@ -290,15 +293,15 @@ function catalog(mode) {
   const src = mode === 'wholesale' ? b2bAll().map(p => ({ ...p, kind: 'b2b' })) : mode === 'retail' ? b2cAll().map(p => ({ ...p, kind: 'b2c' })) : [...S.mine.filter(p => p.status !== 'pending').map(p => ({ ...p, kind: 'c2c' })), ...c2cAll().map(p => ({ ...p, kind: 'c2c' }))];
   const pr = p => (p.kind === 'b2b' ? p.tiers[0][1] : p.price);
   const q = S.q.trim().toLowerCase();
-  let list = src.filter(p => (!q || (p.en + ' ' + (p.ko || '') + ' ' + (p.seller || '') + ' ' + catName(p.cat)).toLowerCase().includes(q))
-    && (!f.cat || p.cat === f.cat) && (!f.origin || p.origin === f.origin) && (!f.max || pr(p) <= +f.max) && (!f.free || p.free)
+  let list = src.filter(p => (!q || (p.en + ' ' + (p.ko || '') + ' ' + (p.seller || '') + ' ' + catName(p.cat) + ' ' + paisEn(p.origin, 'en') + ' ' + paisEn(p.origin, 'ko')).toLowerCase().includes(q))
+    && (!f.cat || p.cat === f.cat) && (!f.origin || String(p.origin || '').toUpperCase() === f.origin) && (!f.max || pr(p) <= +f.max) && (!f.free || p.free)
     && (!f.type || p.type === f.type) && (!f.cond || p.cond === f.cond)
     && (!f.area || p.gu === f.area || p.gu === 'all') && (!f.deliv || (p.deliv || []).includes(f.deliv))
     && (!f.avail || (p.days || []).some(d => (f.avail === 'weekends') === WEEKEND.includes(d))));
   if (f.sort === 'low') list.sort((a, b) => pr(a) - pr(b)); else if (f.sort === 'high') list.sort((a, b) => pr(b) - pr(a));
   const cats = catsIn(mode, src.filter(p => !f.type || p.type === f.type));
   const areas = [...new Set(src.map(p => p.gu).filter(g => g && g !== 'all'))].sort();
-  const origins = [...new Set(src.map(p => p.origin).filter(Boolean))];
+  const origins = [...new Set(src.map(p => String(p.origin || '').toUpperCase()).filter(Boolean))].sort((x, y) => orig(x).localeCompare(orig(y)));
   const g = guideFor(mode);
   const hi = mode === 'wholesale' ? t('mondoHi') : t('pakoHi');
   const pill = (key, val, label) => `<button class="pill" data-act="filt" data-k="${key}" data-v="${val}" aria-pressed="${f[key] === val}">${label}</button>`;
@@ -850,7 +853,7 @@ $('#skipBtn').addEventListener('click', () => endIntro(location.hash.slice(1) ||
 $('#browseBtn').addEventListener('click', () => endIntro('home'));
 
 /* ================= para el panel (panel.js) ================= */
-window.PGX = { S, V, t, L, esc, won, img, render, go, toast, all, find, art, nm, catName, orig, modeOf, fotosDe, fotoUrl, thumbHTML, slug, storeLink, b2bAll, b2cAll, c2cAll, infoDe, envioDe, EXTRA0, openModal, closeModal, cargarExtra };
+window.PGX = { S, V, t, L, esc, won, img, render, go, toast, all, find, art, nm, catName, orig, paisEn, modeOf, fotosDe, fotoUrl, thumbHTML, slug, storeLink, b2bAll, b2cAll, c2cAll, infoDe, envioDe, EXTRA0, openModal, closeModal, cargarExtra };
 
 /* ================= start ================= */
 introText();
